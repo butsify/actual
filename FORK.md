@@ -22,7 +22,7 @@ Tracking expense categories display their current long-term goal from the catego
 
 ## Budget account balance
 
-The current month's budget summary can show a configurable sum of account balances. The selected account IDs are stored as a synced preference; active on-budget accounts are selected by default, while off-budget accounts can be included manually. The same summary is used on desktop and mobile.
+The budget page can show a configurable sum of current account balances. Configure included accounts under Settings > Budget; active on-budget accounts are selected by default, while off-budget accounts can be included manually. The selection is synced across devices. The balance appears in the mobile budget header and the current month's desktop summary.
 
 ## Data safety
 

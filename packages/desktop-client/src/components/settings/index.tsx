@@ -31,6 +31,7 @@ import { useDispatch, useSelector } from '#redux';
 import { ApiKeys } from './ApiKeys';
 import { AuthSettings } from './AuthSettings';
 import { Backups } from './Backups';
+import { BudgetAccountBalanceSettings } from './BudgetAccountBalanceSettings';
 import { BudgetTypeSettings } from './BudgetTypeSettings';
 import { CurrencySettings } from './Currency';
 import { EncryptionSettings } from './Encryption';
@@ -291,6 +292,7 @@ export function GeneralSettings() {
       <LanguageSettings />
       <SettingsGroup title={t('Budget')}>
         <BudgetTypeSettings />
+        <BudgetAccountBalanceSettings />
       </SettingsGroup>
       {serverURL && (
         <SettingsGroup title={t('Security')}>
