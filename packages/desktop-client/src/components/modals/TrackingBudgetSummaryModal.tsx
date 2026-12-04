@@ -8,6 +8,7 @@ import { View } from '@actual-app/components/view';
 import { sheetForMonth } from '@actual-app/core/shared/months';
 import * as monthUtils from '@actual-app/core/shared/months';
 
+import { BudgetAccountBalance } from '#components/budget/BudgetAccountBalance';
 import { ExpenseTotal } from '#components/budget/tracking/budgetsummary/ExpenseTotal';
 import { IncomeTotal } from '#components/budget/tracking/budgetsummary/IncomeTotal';
 import { Saved } from '#components/budget/tracking/budgetsummary/Saved';
@@ -48,6 +49,7 @@ export function TrackingBudgetSummaryModal({
             projected={month >= currentMonth}
             style={{ ...styles.mediumText, marginTop: spacing.xl }}
           />
+          <BudgetAccountBalance month={month} currentMonth={currentMonth} />
         </SheetNameProvider>
       </View>
     </MobileSheet>

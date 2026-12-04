@@ -4,12 +4,14 @@ import { styles } from '@actual-app/components/styles';
 import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 import {
+  currentMonth,
   format as formatMonth,
   prevMonth,
   sheetForMonth,
 } from '@actual-app/core/shared/months';
 import type { CategoryEntity } from '@actual-app/core/types/models/category';
 
+import { BudgetAccountBalance } from '#components/budget/BudgetAccountBalance';
 import { ToBudgetAmount } from '#components/budget/envelope/budgetsummary/ToBudgetAmount';
 import { TotalsList } from '#components/budget/envelope/budgetsummary/TotalsList';
 import { useEnvelopeSheetValue } from '#components/budget/envelope/EnvelopeBudgetComponents';
@@ -145,6 +147,7 @@ export function EnvelopeBudgetSummaryModal({
               style={{ ...styles.mediumText, marginTop: spacing.lg }}
               isTotalsListTooltipDisabled
             />
+            <BudgetAccountBalance month={month} currentMonth={currentMonth()} />
           </View>
           <ToBudgetSheetActions
             month={month}
