@@ -226,6 +226,16 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
                       ),
                     });
                   }}
+                  onEndOfMonthCleanup={() => {
+                    onBudgetAction(month, 'cleanup-goal-template');
+                    onMenuClose();
+                    showUndoNotification({
+                      message: t(
+                        '{{displayMonth}} end-of-month cleanup templates have been applied.',
+                        { displayMonth },
+                      ),
+                    });
+                  }}
                 />
               </Popover>
             </View>

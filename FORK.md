@@ -1,0 +1,21 @@
+# Actual fork maintenance
+
+## Branches and upstream updates
+
+- `upstream` points to `actualbudget/actual`.
+- `fork/main` is the maintained fork branch, based on the upstream `v26.12.0` release.
+- Keep fork-specific changes isolated and avoid changing Actual's database schema.
+- For an upstream update, fetch tags, rebase `fork/main` onto the selected upstream release, resolve conflicts, then run tests and typechecks before pushing.
+
+## Docker image
+
+Pushing `fork/main` starts `.github/workflows/docker-fork.yml`. After the image boots successfully, the workflow publishes:
+
+- `ghcr.io/butsify/actual-server:fork-main`
+- `ghcr.io/butsify/actual-server:sha-<commit>`
+
+Use the branch tag for automatic updates, or a SHA tag to pin a specific build in Portainer. The GHCR package must be public for unauthenticated pulls; otherwise configure registry credentials in Portainer.
+
+## Data safety
+
+Back up Actual's `/data` volume before changing image versions. This fork's cleanup feature does not add database migrations, but upstream releases may change the database format. Do not assume that switching back to an older image is safe after opening the budget with a newer version; restore a compatible backup when rolling back across a schema change.

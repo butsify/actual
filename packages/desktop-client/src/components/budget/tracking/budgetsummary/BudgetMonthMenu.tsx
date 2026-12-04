@@ -14,6 +14,7 @@ export type BudgetMonthMenuActions = {
   onCheckTemplates: () => void;
   onApplyBudgetTemplates: () => void;
   onOverwriteWithBudgetTemplates: () => void;
+  onEndOfMonthCleanup: () => void;
 };
 
 export function useBudgetMonthMenu({
@@ -23,6 +24,7 @@ export function useBudgetMonthMenu({
   onCheckTemplates,
   onApplyBudgetTemplates,
   onOverwriteWithBudgetTemplates,
+  onEndOfMonthCleanup,
 }: BudgetMonthMenuActions) {
   const { t } = useTranslation();
   const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
@@ -52,6 +54,9 @@ export function useBudgetMonthMenu({
         break;
       case 'overwrite-goal-template':
         onOverwriteWithBudgetTemplates();
+        break;
+      case 'cleanup-goal-template':
+        onEndOfMonthCleanup();
         break;
       default:
         throw new Error(`Unrecognized menu option: ${name}`);
@@ -87,6 +92,10 @@ export function useBudgetMonthMenu({
             name: 'overwrite-goal-template',
             text: t('Overwrite with budget template'),
           },
+          {
+            name: 'cleanup-goal-template',
+            text: t('End of month cleanup'),
+          },
         ]
       : []),
   ];
@@ -107,6 +116,7 @@ export function BudgetMonthMenu({
   onCheckTemplates,
   onApplyBudgetTemplates,
   onOverwriteWithBudgetTemplates,
+  onEndOfMonthCleanup,
   ...props
 }: BudgetMonthMenuProps) {
   const { items, onMenuSelect } = useBudgetMonthMenu({
@@ -116,6 +126,7 @@ export function BudgetMonthMenu({
     onCheckTemplates,
     onApplyBudgetTemplates,
     onOverwriteWithBudgetTemplates,
+    onEndOfMonthCleanup,
   });
 
   return <Menu {...props} onMenuSelect={onMenuSelect} items={items} />;

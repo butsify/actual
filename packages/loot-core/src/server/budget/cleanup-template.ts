@@ -3,26 +3,35 @@ import * as db from '#server/db';
 import * as monthUtils from '#shared/months';
 import type { CleanupTemplate } from '#types/models/cleanup-templates';
 
-import { getSheetValue, setBudget, setGoal } from './actions';
+import { getSheetValue, isTrackingBudget, setBudget, setGoal } from './actions';
 import { storeNoteCleanups } from './cleanup-template-notes';
+import { processTrackingCleanup } from './cleanup-tracking';
 import type { TemplateNotification } from './template-notification';
 
 export async function cleanupTemplate({ month }: { month: string }) {
   await storeNoteCleanups();
+  if (isTrackingBudget()) {
+    return processTrackingCleanup(month);
+  }
   return processCleanup(month);
 }
 
-type GroupSourceRow = { category: string; groupId: string };
-type GroupSinkRow = { category: string; groupId: string; weight: number };
-type GroupOverspendRow = { category: string; groupId: string };
+export type GroupSourceRow = { category: string; groupId: string };
+export type GroupSinkRow = {
+  category: string;
+  groupId: string;
+  weight: number;
+};
+export type GroupOverspendRow = { category: string; groupId: string };
 
-async function applyGroupCleanups(
+export async function applyGroupCleanups(
   month: string,
   sourceGroups: GroupSourceRow[],
   sinkGroups: GroupSinkRow[],
   overspendGroups: GroupOverspendRow[],
   groupNamesById: Map<string, string>,
   categoryNamesById: Map<string, string>,
+  budgetTable: 'zero_budgets' | 'reflect_budgets' = 'zero_budgets',
 ) {
   const sheetName = monthUtils.sheetForMonth(month);
   const warnings = [];
@@ -89,7 +98,7 @@ async function applyGroupCleanups(
         const to_budget = budgeted + Math.abs(balance);
         const categoryId = overspendGroup[ii].category;
         let carryover = await db.first<Pick<db.DbZeroBudget, 'carryover'>>(
-          `SELECT carryover FROM zero_budgets WHERE month = ? and category = ?`,
+          `SELECT carryover FROM ${budgetTable} WHERE month = ? and category = ?`,
           [db_month, categoryId],
         );
 
@@ -364,7 +373,7 @@ async function processCleanup(month: string): Promise<TemplateNotification> {
   }
 }
 
-function parseCleanupDef(
+export function parseCleanupDef(
   raw: string | null | undefined,
 ): CleanupTemplate[] | null {
   if (!raw) return null;

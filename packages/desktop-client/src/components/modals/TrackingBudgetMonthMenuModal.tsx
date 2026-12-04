@@ -30,6 +30,7 @@ export function TrackingBudgetMonthMenuModal({
     onApplyBudgetTemplates: () => onBudgetAction(month, 'apply-goal-template'),
     onOverwriteWithBudgetTemplates: () =>
       onBudgetAction(month, 'overwrite-goal-template'),
+    onEndOfMonthCleanup: () => onBudgetAction(month, 'cleanup-goal-template'),
   });
 
   const undoMessages = {
@@ -58,6 +59,10 @@ export function TrackingBudgetMonthMenuModal({
     ),
     'overwrite-goal-template': t(
       '{{displayMonth}} budget templates have been overwritten.',
+      { displayMonth },
+    ),
+    'cleanup-goal-template': t(
+      '{{displayMonth}} end-of-month cleanup templates have been applied.',
       { displayMonth },
     ),
   };

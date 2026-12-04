@@ -8,6 +8,7 @@ import { cleanupTemplate } from './cleanup-template';
 
 vi.mock('./actions', () => ({
   getSheetValue: vi.fn(),
+  isTrackingBudget: vi.fn(() => false),
   setBudget: vi.fn(),
   setGoal: vi.fn(),
 }));
