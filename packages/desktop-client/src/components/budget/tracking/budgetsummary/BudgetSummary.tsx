@@ -16,6 +16,7 @@ import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
+import { BudgetAccountBalance } from '#components/budget/BudgetAccountBalance';
 import { useTrackingBudget } from '#components/budget/tracking/TrackingBudgetContext';
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
@@ -278,6 +279,7 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
             style={{ marginTop: 13, marginBottom: 20 }}
           />
         )}
+        <BudgetAccountBalance month={month} currentMonth={currentMonth} />
       </SheetNameProvider>
     </View>
   );

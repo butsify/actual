@@ -14,6 +14,7 @@ import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
+import { BudgetAccountBalance } from '#components/budget/BudgetAccountBalance';
 import { useEnvelopeBudget } from '#components/budget/envelope/EnvelopeBudgetContext';
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
@@ -287,6 +288,7 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
             </View>
           </>
         )}
+        <BudgetAccountBalance month={month} currentMonth={currentMonth} />
       </SheetNameProvider>
     </View>
   );
