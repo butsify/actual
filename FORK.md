@@ -16,6 +16,10 @@ Pushing `fork/main` starts `.github/workflows/docker-fork.yml`. After the image 
 
 Use the branch tag for automatic updates, or a SHA tag to pin a specific build in Portainer. The GHCR package must be public for unauthenticated pulls; otherwise configure registry credentials in Portainer.
 
+## Tracking budget long-term goals
+
+Tracking expense categories display their current long-term goal from the category's automation definition in every month, including past months. This is a display-only correction and does not restore previously overwritten monthly goal values. Tracking cleanup leaves monthly goal values untouched.
+
 ## Data safety
 
 Back up Actual's `/data` volume before changing image versions. This fork's cleanup feature does not add database migrations, but upstream releases may change the database format. Do not assume that switching back to an older image is safe after opening the budget with a newer version; restore a compatible backup when rolling back across a schema change.

@@ -93,6 +93,7 @@ function renderBalance({
   isIncome = false,
   hideFraction = false,
   budgetType = 'envelope',
+  categoryOverride,
 }: {
   isMobile?: boolean;
   isSheetHeader?: boolean;
@@ -100,6 +101,7 @@ function renderBalance({
   isIncome?: boolean;
   hideFraction?: boolean;
   budgetType?: 'envelope' | 'tracking';
+  categoryOverride?: CategoryEntity;
 } = {}) {
   const client = createTestQueryClient();
   const store = configureTestAppStore({ queryClient: client });
@@ -111,7 +113,8 @@ function renderBalance({
     setNumberFormat({ format: 'comma-dot', hideFraction: true });
     store.dispatch(mergeSyncedPrefs({ hideFraction: 'true' }));
   }
-  const shownCategory = isIncome ? incomeCategory : category;
+  const shownCategory =
+    categoryOverride ?? (isIncome ? incomeCategory : category);
   const budget = budgetType === 'tracking' ? trackingBudget : envelopeBudget;
   // Income categories show what was received rather than what is left
   const balance = isIncome
@@ -124,6 +127,7 @@ function renderBalance({
     budgeted: budget.catBudgeted(shownCategory.id),
     longGoal: budget.catLongGoal(shownCategory.id),
     isIncome,
+    category: shownCategory,
   };
   const { container } = render(
     <TestProviders queryClient={client} store={store}>
@@ -157,6 +161,85 @@ afterEach(() => {
 });
 
 describe('BalanceWithCarryover goal progress ring', () => {
+  const longTermCategory: CategoryEntity = {
+    ...category,
+    goal_def: JSON.stringify([
+      { type: 'goal', directive: 'goal', amount: 1140 },
+    ]),
+  };
+
+  it.each([false, true])(
+    'shows the tracking long-term goal without a monthly goal (mobile=%s)',
+    isMobile => {
+      setSheetValues({ goal: null, budget: 0, leftover: 60724 });
+      renderBalance({
+        isMobile,
+        budgetType: 'tracking',
+        categoryOverride: longTermCategory,
+      });
+      expect(
+        screen.getByRole('img', { name: 'Underfunded, 53% of goal' }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('uses the saved long-term goal instead of an overwritten monthly goal', () => {
+    setSheetValues({
+      goal: 10000,
+      longGoal: 0,
+      budget: 0,
+      leftover: 60724,
+    });
+    renderBalance({
+      budgetType: 'tracking',
+      isSheetHeader: true,
+      categoryOverride: longTermCategory,
+    });
+    expect(screen.getByText('1,140.00')).toBeInTheDocument();
+    expect(screen.getByText('Underfunded (-532.76)')).toBeInTheDocument();
+    expect(screen.getByText('Goal')).toBeInTheDocument();
+  });
+
+  it('keeps envelope goal values unchanged', () => {
+    setSheetValues({ goal: 65000, budget: 40000, leftover: 40000 });
+    renderBalance({
+      budgetType: 'envelope',
+      categoryOverride: longTermCategory,
+    });
+    expect(
+      screen.getByRole('img', { name: 'Underfunded, 61% of goal' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps monthly tracking goals based on the budgeted amount', () => {
+    setSheetValues({ goal: 269439, budget: 134720, leftover: 60724 });
+    renderBalance({
+      budgetType: 'tracking',
+      categoryOverride: {
+        ...category,
+        goal_def: JSON.stringify([
+          { type: 'fixed', directive: 'template', amount: 2694.39 },
+        ]),
+      },
+    });
+    expect(
+      screen.getByRole('img', { name: 'Underfunded, 50% of goal' }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the tracking long-term goal when goal templates are disabled', () => {
+    setSheetValues({ goal: null, budget: 0, leftover: 60724 });
+    renderBalance({
+      budgetType: 'tracking',
+      isGoalTemplatesEnabled: false,
+      categoryOverride: longTermCategory,
+    });
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
+      color: theme.budgetNumberPositive,
+    });
+  });
+
   it.each([
     ['61', {}],
     ['0', { budget: 0 }],

@@ -84,6 +84,7 @@ export function BalanceCell({
       goal={goal}
       budgeted={budgeted}
       longGoal={longGoal}
+      category={category}
       isIncome={category.is_income}
       CarryoverIndicator={MobileCarryoverIndicator}
     >

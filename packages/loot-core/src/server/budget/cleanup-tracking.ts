@@ -8,7 +8,7 @@
 import * as db from '#server/db';
 import * as monthUtils from '#shared/months';
 
-import { getSheetValue, setBudget, setGoal } from './actions';
+import { getSheetValue, setBudget } from './actions';
 import type {
   GroupOverspendRow,
   GroupSinkRow,
@@ -98,12 +98,6 @@ export async function processTrackingCleanup(
       category: category.id,
       month,
       amount: budgeted - released,
-    });
-    await setGoal({
-      category: category.id,
-      month,
-      goal: budgeted - released,
-      long_goal: 0,
     });
     pool += released;
     numSources += 1;

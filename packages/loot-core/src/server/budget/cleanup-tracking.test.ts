@@ -102,6 +102,7 @@ describe('cleanupTemplate - tracking budget', () => {
     expect(finalBudget('food')).toBe(30000);
     expect(finalBudget('fun')).toBe(15000);
     expect(finalBudget('savings')).toBe(15000);
+    expect(actions.setGoal).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       message: 'cleanup-applied',
       sourceCount: 1,

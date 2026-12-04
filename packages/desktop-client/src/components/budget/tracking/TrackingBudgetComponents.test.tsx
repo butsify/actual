@@ -147,6 +147,29 @@ describe('Tracking budget income category goal', () => {
 });
 
 describe('Tracking budget expense category goal', () => {
+  it('shows the long-term goal in a month with no saved monthly goal', async () => {
+    sheetValues = {
+      'budget-groceries': 0,
+      'sum-amount-groceries': 0,
+      'leftover-groceries': 60724,
+    };
+    await renderCategoryMonth({
+      ...expenseCategory,
+      goal_def: JSON.stringify([
+        { type: 'goal', directive: 'goal', amount: 1140 },
+      ]),
+    });
+    expect(
+      within(screen.getByTestId('balance')).getByRole('img', {
+        name: 'Underfunded, 53% of goal',
+      }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByTestId('balance')).getByRole('button'),
+    );
+    expect(screen.getByText('1,140.00')).toBeInTheDocument();
+  });
+
   it('keeps the ring on the balance, not the spent amount', async () => {
     sheetValues = {
       'goal-groceries': 65000,

@@ -8,9 +8,11 @@ import type {
 import { SvgArrowThinRight } from '@actual-app/components/icons/v1';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { CategoryEntity } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
+import { useBudgetGoalValues } from '#hooks/useBudgetGoalValues';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 import { useSheetValue } from '#hooks/useSheetValue';
@@ -79,6 +81,7 @@ type BalanceWithCarryoverProps = Omit<
   goal: Binding<'envelope-budget' | 'tracking-budget', 'goal'>;
   budgeted: Binding<'envelope-budget' | 'tracking-budget', 'budget'>;
   longGoal: Binding<'envelope-budget' | 'tracking-budget', 'long-goal'>;
+  category?: CategoryEntity;
   isDisabled?: boolean;
   /**
    * Only tracking budgets use goals on income categories, so envelope budgets
@@ -95,6 +98,7 @@ export function BalanceWithCarryover({
   goal,
   budgeted,
   longGoal,
+  category,
   isDisabled,
   isIncome,
   shouldInlineGoalStatus,
@@ -103,9 +107,12 @@ export function BalanceWithCarryover({
   ...props
 }: BalanceWithCarryoverProps) {
   const carryoverValue = useSheetValue(carryover);
-  const goalValue = useSheetValue(goal);
+  const { goalValue, longGoalValue } = useBudgetGoalValues(
+    goal,
+    longGoal,
+    category,
+  );
   const budgetedValue = useSheetValue(budgeted);
-  const longGoalValue = useSheetValue(longGoal);
   const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
   const { decimalPlaces } = useFormat().currency;
 
@@ -210,6 +217,7 @@ export function BalanceWithCarryover({
                   goal={goal}
                   budgeted={budgeted}
                   longGoal={longGoal}
+                  category={category}
                 />
               </>
             )}

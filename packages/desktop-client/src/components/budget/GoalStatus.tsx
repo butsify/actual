@@ -6,8 +6,10 @@ import { Trans, useTranslation } from 'react-i18next';
 import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { CategoryEntity } from '@actual-app/core/types/models';
 import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
+import { useBudgetGoalValues } from '#hooks/useBudgetGoalValues';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 import { useSheetValue } from '#hooks/useSheetValue';
@@ -23,6 +25,7 @@ type GoalStatusProps = {
   goal: Binding<'envelope-budget' | 'tracking-budget', 'goal'>;
   budgeted: Binding<'envelope-budget' | 'tracking-budget', 'budget'>;
   longGoal: Binding<'envelope-budget' | 'tracking-budget', 'long-goal'>;
+  category?: CategoryEntity;
   style?: CSSProperties;
 };
 
@@ -31,15 +34,19 @@ export function GoalStatus({
   goal,
   budgeted,
   longGoal,
+  category,
   style,
 }: GoalStatusProps) {
   const { t } = useTranslation();
   const format = useFormat();
   const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
   const balanceValue = useSheetValue(balance) ?? 0;
-  const goalValue = useSheetValue(goal);
+  const { goalValue, longGoalValue } = useBudgetGoalValues(
+    goal,
+    longGoal,
+    category,
+  );
   const budgetedValue = useSheetValue(budgeted) ?? 0;
-  const longGoalValue = useSheetValue(longGoal);
 
   if (!isGoalTemplatesEnabled || goalValue == null) {
     return null;
