@@ -575,6 +575,8 @@ export function BudgetPage() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'flex-end',
+                gap: 2,
+                paddingRight: 4,
               }}
             >
               <BudgetAccountBalance compact />
@@ -583,7 +585,7 @@ export function BudgetPage() {
                   variant="bare"
                   onPress={onCurrentMonth}
                   aria-label={t('Today')}
-                  style={{ margin: 4 }}
+                  style={{ margin: 2 }}
                 >
                   <SvgCalendar width={18} height={18} />
                 </Button>

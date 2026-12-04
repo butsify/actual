@@ -60,12 +60,26 @@ function CurrentBudgetAccountBalance({ compact }: { compact: boolean }) {
 
   if (compact) {
     return (
-      <FinancialText
-        aria-label={t('Account balance')}
-        style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+      <View
+        title={t('Account balance')}
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          // oxlint-disable-next-line actual/theme-token-roles
+          backgroundColor: theme.mobileHeaderTextHover,
+          borderRadius: 8,
+          padding: '4px 6px',
+          marginRight: 2,
+          flexShrink: 0,
+        }}
       >
-        {amount}
-      </FinancialText>
+        <FinancialText
+          aria-label={t('Account balance')}
+          style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+        >
+          {amount}
+        </FinancialText>
+      </View>
     );
   }
 
