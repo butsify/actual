@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { budgetBoundsQueries } from './budget';
+import type * as PrefsSlice from './prefs/prefsSlice';
 import type { AppStore } from './redux/store';
 import { dashboardQueries, reportQueries } from './reports';
 import { listenForSyncEvent } from './sync-events';
@@ -57,10 +58,16 @@ function setup({ userData = null }: { userData?: UserData } = {}) {
 }
 
 const getUserDataAction = { type: 'user/getUserData' };
+const loadPrefsAction = { type: 'prefs/testLoadPrefs' };
 
 vi.mock('./users/usersSlice', async importOriginal => ({
   ...(await importOriginal<typeof UsersSlice>()),
   getUserData: () => getUserDataAction,
+}));
+
+vi.mock('./prefs/prefsSlice', async importOriginal => ({
+  ...(await importOriginal<typeof PrefsSlice>()),
+  loadPrefs: () => loadPrefsAction,
 }));
 
 function appliedEvent(tables: string[]): ServerEvents['sync-event'] {
@@ -94,6 +101,15 @@ describe('listenForSyncEvent', () => {
       queryKey: budgetBoundsQueries.all(),
     });
   });
+
+  it.each(['prefs', 'preferences'])(
+    'reloads preferences after %s syncs',
+    table => {
+      const { dispatch } = setup();
+      publishSyncEvent(appliedEvent([table]));
+      expect(dispatch).toHaveBeenCalledWith(loadPrefsAction);
+    },
+  );
 
   it('invalidates the dashboard queries when widgets sync', () => {
     const { invalidateQueries } = setup();

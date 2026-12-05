@@ -1,4 +1,4 @@
-export const languages = import.meta.glob([
-  '/locale/*.json',
-  '!/locale/*_old.json',
-]);
+export const languages = import.meta.glob<Record<string, unknown>>(
+  ['/locale/*.json', '!/locale/*_old.json'],
+  { import: 'default' },
+);

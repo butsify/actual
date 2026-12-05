@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-import { availableLanguages, setI18NextLanguage } from './i18n';
+import { availableLanguages, loadLanguage, setI18NextLanguage } from './i18n';
 
 vi.mock('i18next', () => {
   const i18nMock = {
@@ -18,6 +18,10 @@ vi.mock('./languages', () => ({
     '/locale/en.json': vi.fn(),
     '/locale/uk.json': vi.fn(),
     '/locale/pt-BR.json': vi.fn(),
+    '/locale/de.json': vi.fn().mockResolvedValue({
+      Balance: 'Saldo',
+      Current: 'Upstream translation',
+    }),
   },
 }));
 
@@ -26,6 +30,16 @@ vi.hoisted(vi.resetModules);
 describe('setI18NextLanguage', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+  });
+
+  it('adds fork translations while preserving upstream translations', async () => {
+    const translations = await loadLanguage('de');
+
+    expect(translations['Current account balance']).toBe(
+      'Aktueller Kontostand',
+    );
+    expect(translations.Balance).toBe('Saldo');
+    expect(translations.Current).toBe('Upstream translation');
   });
 
   afterEach(vi.unstubAllGlobals);

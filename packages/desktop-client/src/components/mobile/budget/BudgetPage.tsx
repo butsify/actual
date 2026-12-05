@@ -540,47 +540,41 @@ export function BudgetPage() {
     <Page
       padding={0}
       header={
-        <MobilePageHeader
-          title={
-            <MonthSelector
-              month={startMonth}
-              monthBounds={monthBounds}
-              onOpenMonthMenu={onOpenBudgetMonthMenu}
-              onPrevMonth={onPrevMonth}
-              onNextMonth={onNextMonth}
-            />
-          }
-          leftContent={
-            <Button
-              variant="bare"
-              style={{ margin: 10 }}
-              onPress={onOpenBudgetPageMenu}
-              aria-label={t('Budget page menu')}
-            >
-              <SvgLogo
-                style={{ color: theme.mobileHeaderText }}
-                width="20"
-                height="20"
+        <>
+          <MobilePageHeader
+            title={
+              <MonthSelector
+                month={startMonth}
+                monthBounds={monthBounds}
+                onOpenMonthMenu={onOpenBudgetMonthMenu}
+                onPrevMonth={onPrevMonth}
+                onNextMonth={onNextMonth}
               />
-              <SvgCheveronRight
-                style={{ flexShrink: 0, color: theme.mobileHeaderTextSubdued }}
-                width="14"
-                height="14"
-              />
-            </Button>
-          }
-          rightContent={
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 2,
-                paddingRight: 4,
-              }}
-            >
-              <BudgetAccountBalance compact />
-              {!monthUtils.isCurrentMonth(startMonth) && (
+            }
+            leftContent={
+              <Button
+                variant="bare"
+                style={{ margin: 10 }}
+                onPress={onOpenBudgetPageMenu}
+                aria-label={t('Budget page menu')}
+              >
+                <SvgLogo
+                  style={{ color: theme.mobileHeaderText }}
+                  width="20"
+                  height="20"
+                />
+                <SvgCheveronRight
+                  style={{
+                    flexShrink: 0,
+                    color: theme.mobileHeaderTextSubdued,
+                  }}
+                  width="14"
+                  height="14"
+                />
+              </Button>
+            }
+            rightContent={
+              !monthUtils.isCurrentMonth(startMonth) && (
                 <Button
                   variant="bare"
                   onPress={onCurrentMonth}
@@ -589,10 +583,13 @@ export function BudgetPage() {
                 >
                   <SvgCalendar width={18} height={18} />
                 </Button>
-              )}
-            </View>
-          }
-        />
+              )
+            }
+          />
+          <View style={{ backgroundColor: theme.mobilePageBackground }}>
+            <BudgetAccountBalance />
+          </View>
+        </>
       }
     >
       <SheetNameProvider name={monthUtils.sheetForMonth(startMonth)}>

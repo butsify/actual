@@ -11,11 +11,13 @@ import type {
 } from '@actual-app/core/types/prefs';
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import { t } from 'i18next';
 
 import { resetApp } from '#app/appSlice';
 import { setI18NextLanguage } from '#i18n';
 import { closeModal } from '#modals/modalsSlice';
 import { createAppAsyncThunk } from '#redux';
+import type { RootState } from '#redux/store';
 import { getUserData } from '#users/usersSlice';
 
 const sliceName = 'prefs';
@@ -25,6 +27,10 @@ type PrefsState = {
   global: GlobalPrefs;
   synced: SyncedPrefs;
   server: ServerPrefs;
+  pendingAccountBalanceSelection: {
+    requestId: string;
+    value: string;
+  } | null;
 };
 
 const initialState: PrefsState = {
@@ -32,9 +38,12 @@ const initialState: PrefsState = {
   global: {},
   synced: {},
   server: {},
+  pendingAccountBalanceSelection: null,
 };
 
 let globalPrefsSaveCount = 0;
+let syncedPrefsSaveCount = 0;
+const accountSelectionSaves = new WeakMap<() => RootState, Promise<void>>();
 
 export const loadPrefs = createAppAsyncThunk(
   `${sliceName}/loadPrefs`,
@@ -48,15 +57,20 @@ export const loadPrefs = createAppAsyncThunk(
     }
 
     let savesBeforeLoad: number;
+    let syncedSavesBeforeLoad: number;
     let globalPrefs: GlobalPrefs;
     let syncedPrefs: SyncedPrefs;
     do {
       savesBeforeLoad = globalPrefsSaveCount;
+      syncedSavesBeforeLoad = syncedPrefsSaveCount;
       [globalPrefs, syncedPrefs] = await Promise.all([
         send('load-global-prefs'),
         send('preferences/get'),
       ]);
-    } while (savesBeforeLoad !== globalPrefsSaveCount);
+    } while (
+      savesBeforeLoad !== globalPrefsSaveCount ||
+      syncedSavesBeforeLoad !== syncedPrefsSaveCount
+    );
 
     dispatch(
       setPrefs({ local: prefs, global: globalPrefs, synced: syncedPrefs }),
@@ -132,18 +146,62 @@ type SaveSyncedPrefsPayload = {
   prefs: SyncedPrefs;
 };
 
+async function persistSyncedPrefs(prefs: SyncedPrefs) {
+  await Promise.all(
+    Object.entries(prefs).map(([prefName, value]) =>
+      send('preferences/save', {
+        id: prefName as keyof SyncedPrefs,
+        value,
+      }),
+    ),
+  );
+  syncedPrefsSaveCount++;
+}
+
 export const saveSyncedPrefs = createAppAsyncThunk(
   `${sliceName}/saveSyncedPrefs`,
   async ({ prefs }: SaveSyncedPrefsPayload, { dispatch }) => {
-    await Promise.all(
-      Object.entries(prefs).map(([prefName, value]) =>
-        send('preferences/save', {
-          id: prefName as keyof SyncedPrefs,
-          value,
-        }),
-      ),
-    );
+    await persistSyncedPrefs(prefs);
     dispatch(mergeSyncedPrefs(prefs));
+  },
+);
+
+type SaveAccountBalanceSelectionPayload = {
+  budgetId: MetadataPrefs['id'];
+  value: string;
+};
+
+export const saveAccountBalanceSelection = createAppAsyncThunk(
+  `${sliceName}/saveAccountBalanceSelection`,
+  async (
+    { budgetId, value }: SaveAccountBalanceSelectionPayload,
+    { dispatch, getState },
+  ) => {
+    const save = async () => {
+      if (!budgetId || getState().prefs.local.id !== budgetId) {
+        throw new Error(
+          t(
+            'The budget changed before the account selection could be saved. Please select the accounts again.',
+          ),
+        );
+      }
+      const prefs = { 'budget-account-balance-accounts': value };
+      await persistSyncedPrefs(prefs);
+      if (getState().prefs.local.id === budgetId) {
+        dispatch(mergeSyncedPrefs(prefs));
+      }
+    };
+    const previousSave = accountSelectionSaves.get(getState);
+    // A rejected thunk is reported by the store; later selections must still save.
+    const saving = previousSave ? previousSave.then(save, save) : save();
+    accountSelectionSaves.set(getState, saving);
+    try {
+      await saving;
+    } finally {
+      if (accountSelectionSaves.get(getState) === saving) {
+        accountSelectionSaves.delete(getState);
+      }
+    }
   },
 );
 
@@ -198,6 +256,28 @@ const prefsSlice = createSlice({
     },
   },
   extraReducers: builder => {
+    builder.addCase(saveAccountBalanceSelection.pending, (state, action) => {
+      state.pendingAccountBalanceSelection = {
+        requestId: action.meta.requestId,
+        value: action.meta.arg.value,
+      };
+    });
+    builder.addCase(saveAccountBalanceSelection.fulfilled, (state, action) => {
+      if (
+        state.pendingAccountBalanceSelection?.requestId ===
+        action.meta.requestId
+      ) {
+        state.pendingAccountBalanceSelection = null;
+      }
+    });
+    builder.addCase(saveAccountBalanceSelection.rejected, (state, action) => {
+      if (
+        state.pendingAccountBalanceSelection?.requestId ===
+        action.meta.requestId
+      ) {
+        state.pendingAccountBalanceSelection = null;
+      }
+    });
     builder.addCase(resetApp, state => ({
       ...initialState,
       global: state.global || initialState.global,
@@ -233,6 +313,7 @@ export const actions = {
   loadGlobalPrefs,
   saveGlobalPrefs,
   saveSyncedPrefs,
+  saveAccountBalanceSelection,
   saveServerPrefs,
 };
 

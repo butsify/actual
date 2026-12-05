@@ -1,8 +1,12 @@
 import { useCallback, useMemo } from 'react';
+import type { SetStateAction } from 'react';
+
+import type { AccountEntity } from '@actual-app/core/types/models';
+
+import { saveAccountBalanceSelection } from '#prefs/prefsSlice';
+import { useDispatch, useSelector, useStore } from '#redux';
 
 import { useAccounts } from './useAccounts';
-import { useSyncedPref } from './useSyncedPref';
-
 function parseAccountIds(value?: string): string[] | null {
   if (!value) {
     return null;
@@ -13,33 +17,58 @@ function parseAccountIds(value?: string): string[] | null {
     return Array.isArray(parsed)
       ? parsed.filter((id): id is string => typeof id === 'string')
       : null;
-  } catch {
+  } catch (error) {
+    console.error('Unable to read the budget account selection:', error);
     return null;
   }
 }
 
+function getSelectedAccountIds(
+  value: string | undefined,
+  accounts: AccountEntity[],
+) {
+  const initialIds =
+    parseAccountIds(value) ??
+    accounts.filter(account => !account.offbudget).map(account => account.id);
+  const availableIds = new Set(accounts.map(account => account.id));
+  return [...new Set(initialIds.filter(id => availableIds.has(id)))];
+}
+
 export function useBudgetAccountSelection() {
   const { data: accounts = [] } = useAccounts();
-  const [accountIdsPref, setAccountIdsPref] = useSyncedPref(
-    'budget-account-balance-accounts',
+  const dispatch = useDispatch();
+  const store = useStore();
+  const accountIdsPref = useSelector(
+    state =>
+      state.prefs.pendingAccountBalanceSelection?.value ??
+      state.prefs.synced['budget-account-balance-accounts'],
   );
   const availableAccounts = useMemo(
     () => accounts.filter(account => !account.closed),
     [accounts],
   );
-  const selectedAccountIds = useMemo(() => {
-    const savedIds = parseAccountIds(accountIdsPref);
-    const initialIds =
-      savedIds ??
-      availableAccounts
-        .filter(account => !account.offbudget)
-        .map(account => account.id);
-    const availableIds = new Set(availableAccounts.map(account => account.id));
-    return [...new Set(initialIds.filter(id => availableIds.has(id)))];
-  }, [accountIdsPref, availableAccounts]);
+  const selectedAccountIds = useMemo(
+    () => getSelectedAccountIds(accountIdsPref, availableAccounts),
+    [accountIdsPref, availableAccounts],
+  );
   const setSelectedAccountIds = useCallback(
-    (accountIds: string[]) => setAccountIdsPref(JSON.stringify(accountIds)),
-    [setAccountIdsPref],
+    (update: SetStateAction<string[]>) => {
+      const { prefs } = store.getState();
+      const currentIds = getSelectedAccountIds(
+        prefs.pendingAccountBalanceSelection?.value ??
+          prefs.synced['budget-account-balance-accounts'],
+        availableAccounts,
+      );
+      const accountIds =
+        typeof update === 'function' ? update(currentIds) : update;
+      void dispatch(
+        saveAccountBalanceSelection({
+          budgetId: prefs.local.id,
+          value: JSON.stringify(accountIds),
+        }),
+      );
+    },
+    [dispatch, store, availableAccounts],
   );
 
   return { availableAccounts, selectedAccountIds, setSelectedAccountIds };

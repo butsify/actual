@@ -23,10 +23,11 @@ export function BudgetAccountBalanceSettings() {
   );
 
   function updateSelection(accountId: string, checked: boolean) {
-    const nextIds = checked
-      ? [...selectedAccountIds, accountId]
-      : selectedAccountIds.filter(id => id !== accountId);
-    setSelectedAccountIds(nextIds);
+    setSelectedAccountIds(previous =>
+      checked
+        ? [...previous, accountId]
+        : previous.filter(id => id !== accountId),
+    );
   }
 
   return (

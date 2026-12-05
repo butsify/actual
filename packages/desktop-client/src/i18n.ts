@@ -13,11 +13,30 @@ export const availableLanguages = Platform.isPlaywright
 const isLanguageAvailable = (language: string) =>
   Object.hasOwn(languages, `/locale/${language}.json`);
 
-const loadLanguage = (language: string) => {
+// Fork-only strings are not available in the upstream translations yet.
+const forkTranslations: Record<string, Record<string, string>> = {
+  de: {
+    'Account balance': 'Kontostand',
+    'Current account balance': 'Aktueller Kontostand',
+    'Budget account balance': 'Kontostand im Budget',
+    'Choose which accounts are included in the balance shown on the budget page.':
+      'Wähle die Konten, deren Kontostände in der Budgetübersicht zusammengezählt werden.',
+    'Select all': 'Alle auswählen',
+    Clear: 'Auswahl aufheben',
+    'No active accounts available.': 'Keine aktiven Konten vorhanden.',
+    'No accounts selected': 'Keine Konten ausgewählt',
+    'Loading account balances…': 'Kontostände werden geladen…',
+    'The budget changed before the account selection could be saved. Please select the accounts again.':
+      'Das Budget wurde gewechselt, bevor die Kontoauswahl gespeichert werden konnte. Bitte wähle die Konten erneut aus.',
+  },
+};
+
+export const loadLanguage = async (language: string) => {
   if (!isLanguageAvailable(language)) {
     throw new Error(`Unknown locale ${language}`);
   }
-  return languages[`/locale/${language}.json`]();
+  const translations = await languages[`/locale/${language}.json`]();
+  return { ...forkTranslations[language], ...translations };
 };
 
 void i18n

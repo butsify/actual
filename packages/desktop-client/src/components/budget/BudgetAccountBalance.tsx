@@ -14,24 +14,26 @@ import { useFormat } from '#hooks/useFormat';
 type BudgetAccountBalanceProps = {
   month?: string;
   currentMonth?: string;
-  compact?: boolean;
 };
 
 export function BudgetAccountBalance({
   month,
   currentMonth,
-  compact = false,
 }: BudgetAccountBalanceProps) {
   if (month && currentMonth && month !== currentMonth) {
     return null;
   }
-  return <CurrentBudgetAccountBalance compact={compact} />;
+  return <CurrentBudgetAccountBalance />;
 }
 
-function CurrentBudgetAccountBalance({ compact }: { compact: boolean }) {
+function CurrentBudgetAccountBalance() {
   const { t } = useTranslation();
   const format = useFormat();
-  const { selectedAccountIds } = useBudgetAccountSelection();
+  const { availableAccounts, selectedAccountIds } = useBudgetAccountSelection();
+  const selectedAccountNames = availableAccounts
+    .filter(account => selectedAccountIds.includes(account.id))
+    .map(account => account.name)
+    .join(', ');
   const balances = useAccountBalances(selectedAccountIds);
   const isBalanceReady =
     selectedAccountIds.length > 0 &&
@@ -41,50 +43,20 @@ function CurrentBudgetAccountBalance({ compact }: { compact: boolean }) {
     : null;
   const amount =
     selectedAccountIds.length === 0 ? (
-      compact ? (
-        '—'
-      ) : (
-        <Trans>No accounts selected</Trans>
-      )
+      <Trans>No accounts selected</Trans>
     ) : balance == null ? (
-      compact ? (
-        '…'
-      ) : (
-        <Trans>Loading account balances…</Trans>
-      )
+      <Trans>Loading account balances…</Trans>
     ) : (
       <PrivacyFilter activationFilters={[true]}>
         {format(balance, 'financial')}
       </PrivacyFilter>
     );
 
-  if (compact) {
-    return (
-      <View
-        title={t('Account balance')}
-        style={{
-          alignItems: 'center',
-          justifyContent: 'center',
-          // oxlint-disable-next-line actual/theme-token-roles
-          backgroundColor: theme.mobileHeaderTextHover,
-          borderRadius: 8,
-          padding: '4px 6px',
-          marginRight: 2,
-          flexShrink: 0,
-        }}
-      >
-        <FinancialText
-          aria-label={t('Account balance')}
-          style={{ fontSize: 12, whiteSpace: 'nowrap' }}
-        >
-          {amount}
-        </FinancialText>
-      </View>
-    );
-  }
-
   return (
     <View
+      role="group"
+      aria-label={t('Current account balance')}
+      aria-busy={selectedAccountIds.length > 0 && balance == null}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -95,10 +67,10 @@ function CurrentBudgetAccountBalance({ compact }: { compact: boolean }) {
         borderTop: '1px solid ' + theme.tableBorder,
       }}
     >
-      <Text style={{ color: theme.pageTextLight }}>
-        <Trans>Account balance</Trans>
+      <Text title={selectedAccountNames} style={{ color: theme.pageTextLight }}>
+        <Trans>Current account balance</Trans>
       </Text>
-      <FinancialText>{amount}</FinancialText>
+      <FinancialText style={{ fontWeight: 500 }}>{amount}</FinancialText>
     </View>
   );
 }
