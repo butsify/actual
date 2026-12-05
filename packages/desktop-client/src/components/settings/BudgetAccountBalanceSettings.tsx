@@ -30,11 +30,12 @@ export function BudgetAccountBalanceSettings() {
     );
   }
 
+  // Pass t so the React Compiler updates memoized translations on language changes.
   return (
     <SettingsRow
       title={t('Budget account balance')}
       description={
-        <Trans>
+        <Trans t={t}>
           Choose which accounts are included in the balance shown on the budget
           page.
         </Trans>
@@ -50,10 +51,10 @@ export function BudgetAccountBalanceSettings() {
               )
             }
           >
-            <Trans>Select all</Trans>
+            <Trans t={t}>Select all</Trans>
           </Button>
           <Button variant="bare" onPress={() => setSelectedAccountIds([])}>
-            <Trans>Clear</Trans>
+            <Trans t={t}>Clear</Trans>
           </Button>
         </View>
         {onBudgetAccounts.length > 0 && (
@@ -74,7 +75,7 @@ export function BudgetAccountBalanceSettings() {
         )}
         {availableAccounts.length === 0 && (
           <Text>
-            <Trans>No active accounts available.</Trans>
+            <Trans t={t}>No active accounts available.</Trans>
           </Text>
         )}
       </View>

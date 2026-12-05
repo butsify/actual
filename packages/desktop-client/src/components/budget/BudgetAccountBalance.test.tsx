@@ -1,12 +1,19 @@
 import type { ComponentProps } from 'react';
 
 import { generateAccount } from '@actual-app/core/mocks';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 
 vi.mock(
   '@actual-app/core/platform/client/connection',
   () => import('#mocks/connection'),
 );
+
+vi.mock('../../languages', () => ({
+  languages: {
+    '/locale/en.json': vi.fn().mockResolvedValue({}),
+    '/locale/de.json': vi.fn().mockResolvedValue({}),
+  },
+}));
 
 async function setup(selection?: string) {
   vi.resetModules();
@@ -72,6 +79,26 @@ async function setup(selection?: string) {
 }
 
 describe('BudgetAccountBalance', () => {
+  it('updates the visible balance labels when the language changes', async () => {
+    const { clearServer, renderBalance } = await setup('[]');
+    const { default: i18n } = await import('i18next');
+    renderBalance();
+
+    expect(await screen.findByText('No accounts selected')).toBeInTheDocument();
+
+    await act(async () => {
+      await i18n.changeLanguage('de');
+    });
+
+    expect(screen.getByText('Aktueller Kontostand')).toBeInTheDocument();
+    expect(screen.getByText('Keine Konten ausgewählt')).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(screen.getByText('Current account balance')).toBeInTheDocument();
+    await clearServer();
+  }, 30000);
+
   it('defaults to active on-budget accounts and includes negative balances', async () => {
     const { clearServer, queriedCells, renderBalance } = await setup();
     renderBalance({ month: '2026-12', currentMonth: '2026-12' });

@@ -12,6 +12,15 @@ vi.mock(
   () => import('#mocks/connection'),
 );
 
+vi.mock('../../languages', () => ({
+  languages: {
+    '/locale/en.json': vi.fn().mockResolvedValue({}),
+    '/locale/de.json': vi.fn().mockResolvedValue({
+      'On budget': 'Innerhalb des Budgets',
+    }),
+  },
+}));
+
 async function setup() {
   vi.resetModules();
   const { initServer, clearServer } =
@@ -59,6 +68,39 @@ async function setup() {
 }
 
 describe('BudgetAccountBalanceSettings', () => {
+  it('updates all account selection labels when the language changes', async () => {
+    const { clearServer } = await setup();
+    const { default: i18n } = await import('i18next');
+
+    expect(
+      await screen.findByText('Budget account balance'),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      await i18n.changeLanguage('de');
+    });
+
+    expect(screen.getByText('Kontostand im Budget')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Wähle die Konten, deren Kontostände in der Budgetübersicht zusammengezählt werden.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Alle auswählen' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Auswahl aufheben' }),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(
+      screen.getByRole('button', { name: 'Select all' }),
+    ).toBeInTheDocument();
+    await clearServer();
+  }, 30000);
+
   it('keeps rapid changes and saves them in the order selected', async () => {
     const { clearServer, store, writes } = await setup();
     const accountA = await screen.findByLabelText('Account A');

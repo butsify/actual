@@ -41,11 +41,12 @@ function CurrentBudgetAccountBalance() {
   const balance = isBalanceReady
     ? selectedAccountIds.reduce((total, id) => total + (balances[id] ?? 0), 0)
     : null;
+  // Pass t so the React Compiler updates memoized translations on language changes.
   const amount =
     selectedAccountIds.length === 0 ? (
-      <Trans>No accounts selected</Trans>
+      <Trans t={t}>No accounts selected</Trans>
     ) : balance == null ? (
-      <Trans>Loading account balances…</Trans>
+      <Trans t={t}>Loading account balances…</Trans>
     ) : (
       <PrivacyFilter activationFilters={[true]}>
         {format(balance, 'financial')}
@@ -68,7 +69,7 @@ function CurrentBudgetAccountBalance() {
       }}
     >
       <Text title={selectedAccountNames} style={{ color: theme.pageTextLight }}>
-        <Trans>Current account balance</Trans>
+        <Trans t={t}>Current account balance</Trans>
       </Text>
       <FinancialText style={{ fontWeight: 500 }}>{amount}</FinancialText>
     </View>
