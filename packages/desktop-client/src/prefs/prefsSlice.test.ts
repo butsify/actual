@@ -157,4 +157,52 @@ describe('prefsSlice', () => {
     unlisten();
     await clearServer();
   });
+
+  it.each([
+    { state: 'closed', nextId: undefined },
+    { state: 'switched', nextId: 'budget-2' },
+  ])(
+    'does not restore the old budget when it is $state during a refresh',
+    async ({ nextId }) => {
+      vi.resetModules();
+      const { initServer, clearServer } =
+        await import('@actual-app/core/platform/client/connection');
+      const { configureTestAppStore, createTestQueryClient } =
+        await import('#mocks');
+      const { resetApp } = await import('#app/appSlice');
+      const { loadPrefs, mergeLocalPrefs } = await import('./prefsSlice');
+      let releaseRead: (() => void) | undefined;
+
+      initServer({
+        'load-prefs': async () => ({ id: 'budget-1' }),
+        'load-global-prefs': async () => ({}),
+        'preferences/get': async () => {
+          await new Promise<void>(resolve => {
+            releaseRead = resolve;
+          });
+          return { 'budget-account-balance-accounts': '["a"]' };
+        },
+      });
+      const store = configureTestAppStore({
+        queryClient: createTestQueryClient(),
+      });
+      store.dispatch(mergeLocalPrefs({ id: 'budget-1' }));
+      const loading = store.dispatch(
+        loadPrefs({ expectedBudgetId: 'budget-1' }),
+      );
+      await vi.waitFor(() => expect(releaseRead).toBeDefined());
+      store.dispatch(resetApp());
+      if (nextId) {
+        store.dispatch(mergeLocalPrefs({ id: nextId }));
+      }
+      releaseRead?.();
+      await loading;
+
+      expect(store.getState().prefs.local.id).toBe(nextId);
+      expect(
+        store.getState().prefs.synced['budget-account-balance-accounts'],
+      ).toBeUndefined();
+      await clearServer();
+    },
+  );
 });

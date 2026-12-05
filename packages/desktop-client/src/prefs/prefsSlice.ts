@@ -47,7 +47,10 @@ const accountSelectionSaves = new WeakMap<() => RootState, Promise<void>>();
 
 export const loadPrefs = createAppAsyncThunk(
   `${sliceName}/loadPrefs`,
-  async (_, { dispatch, getState }) => {
+  async (
+    options: { expectedBudgetId: string } | void,
+    { dispatch, getState },
+  ) => {
     const prefs = await send('load-prefs');
 
     // Remove any modal state if switching between budgets
@@ -71,6 +74,10 @@ export const loadPrefs = createAppAsyncThunk(
       savesBeforeLoad !== globalPrefsSaveCount ||
       syncedSavesBeforeLoad !== syncedPrefsSaveCount
     );
+
+    if (options && getState().prefs.local.id !== options.expectedBudgetId) {
+      return prefs;
+    }
 
     dispatch(
       setPrefs({ local: prefs, global: globalPrefs, synced: syncedPrefs }),

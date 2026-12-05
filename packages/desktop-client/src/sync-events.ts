@@ -105,7 +105,7 @@ export function listenForSyncEvent(store: AppStore, queryClient: QueryClient) {
       return;
     }
 
-    if (!hasBudget) {
+    if (!prefs.id) {
       // Do nothing if no budget is loaded
       return;
     }
@@ -128,7 +128,7 @@ export function listenForSyncEvent(store: AppStore, queryClient: QueryClient) {
       const tables = event.tables;
 
       if (tables.includes('prefs') || tables.includes('preferences')) {
-        void store.dispatch(loadPrefs());
+        void store.dispatch(loadPrefs({ expectedBudgetId: prefs.id }));
       }
 
       // Budget amounts, transactions, deleted categories and the budget type
