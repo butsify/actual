@@ -7,6 +7,10 @@ import { getSheetValue, isTrackingBudget, setBudget, setGoal } from './actions';
 import { storeNoteCleanups } from './cleanup-template-notes';
 import { processTrackingCleanup } from './cleanup-tracking';
 import type { TemplateNotification } from './template-notification';
+import {
+  isOverspendRolloverValue,
+  overspendRolloverPrefKey,
+} from './tracking-overspend';
 
 export async function cleanupTemplate({ month }: { month: string }) {
   await storeNoteCleanups();
@@ -104,6 +108,17 @@ export async function applyGroupCleanups(
 
         if (carryover === null) {
           carryover = { carryover: 0 };
+        }
+
+        if (budgetTable === 'reflect_budgets') {
+          const overspendRollover = await db.first<
+            Pick<db.DbPreference, 'value'>
+          >('SELECT value FROM preferences WHERE id = ?', [
+            overspendRolloverPrefKey(month, categoryId),
+          ]);
+          if (isOverspendRolloverValue(overspendRollover?.value)) {
+            continue;
+          }
         }
 
         if (

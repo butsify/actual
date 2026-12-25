@@ -17,9 +17,16 @@ type TrackingBalanceMenuModalProps = Omit<
 export function TrackingBalanceMenuModal({
   categoryId,
   onCarryover,
+  onOverspendRollover,
+  onAcceptOverspending,
 }: TrackingBalanceMenuModalProps) {
   const { data: category } = useCategory(categoryId);
-  const { items, onMenuSelect } = useBalanceMenu({ categoryId, onCarryover });
+  const { items, onMenuSelect } = useBalanceMenu({
+    categoryId,
+    onCarryover,
+    onOverspendRollover,
+    onAcceptOverspending,
+  });
 
   if (!category) {
     return null;
@@ -27,18 +34,30 @@ export function TrackingBalanceMenuModal({
 
   return (
     <MobileSheet name="tracking-balance-menu" title={category.name}>
-      <MobileSheetBalanceHeader
-        label={<Trans>Balance</Trans>}
-        carryover={trackingBudget.catCarryover(categoryId)}
-        balance={trackingBudget.catBalance(categoryId)}
-        goal={trackingBudget.catGoal(categoryId)}
-        budgeted={trackingBudget.catBudgeted(categoryId)}
-        longGoal={trackingBudget.catLongGoal(categoryId)}
-        category={category}
-      />
-      <MobileSheetSection>
-        <MobileSheetMenuRows items={items} onSelect={onMenuSelect} />
-      </MobileSheetSection>
+      {({ close }) => (
+        <>
+          <MobileSheetBalanceHeader
+            label={<Trans>Balance</Trans>}
+            carryover={trackingBudget.catCarryover(categoryId)}
+            overspendRollover={trackingBudget.catOverspendRollover(categoryId)}
+            overspendAccepted={trackingBudget.catOverspendAccepted(categoryId)}
+            balance={trackingBudget.catBalance(categoryId)}
+            goal={trackingBudget.catGoal(categoryId)}
+            budgeted={trackingBudget.catBudgeted(categoryId)}
+            longGoal={trackingBudget.catLongGoal(categoryId)}
+            category={category}
+          />
+          <MobileSheetSection>
+            <MobileSheetMenuRows
+              items={items}
+              onSelect={itemName => {
+                onMenuSelect(itemName);
+                close();
+              }}
+            />
+          </MobileSheetSection>
+        </>
+      )}
     </MobileSheet>
   );
 }

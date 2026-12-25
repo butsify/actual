@@ -1,7 +1,7 @@
 // @ts-strict-ignore
 import React, { memo, useRef, useState } from 'react';
 import type { ComponentProps, CSSProperties } from 'react';
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { SvgCheveronDown } from '@actual-app/components/icons/v1';
@@ -229,8 +229,23 @@ export const CategoryMonth = memo(function CategoryMonth({
 
   const showScheduleIndicator = schedule && scheduleStatus;
 
+  const { t: translate } = useTranslation();
   const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
   const goal = useTrackingSheetValue(trackingBudget.catGoal(category.id));
+  const baseBudget =
+    useTrackingSheetValue(trackingBudget.catBudgeted(category.id)) ?? 0;
+  const rolloverCover =
+    useTrackingSheetValue(
+      trackingBudget.catOverspendRolloverCover(category.id),
+    ) ?? 0;
+  const hasRolloverCover = !category.is_income && rolloverCover > 0;
+  const rolloverTooltip = hasRolloverCover
+    ? translate('{{base}} + {{cover}} overspending rollover = {{total}}', {
+        base: format(baseBudget, 'financial'),
+        cover: format(rolloverCover, 'financial'),
+        total: format(baseBudget + rolloverCover, 'financial'),
+      })
+    : undefined;
   // Income rows without a goal keep their plain received amount
   const showsIncomeGoal =
     category.is_income && isGoalTemplatesEnabled && goal != null;
@@ -386,13 +401,39 @@ export const CategoryMonth = memo(function CategoryMonth({
               backgroundColor: theme.budgetCurrentMonth,
             },
           }}
+          title={rolloverTooltip}
           valueProps={{
-            binding: trackingBudget.catBudgeted(category.id),
+            binding:
+              editing || category.is_income
+                ? trackingBudget.catBudgeted(category.id)
+                : trackingBudget.catEffectiveBudgeted(category.id),
             type: 'financial',
             getValueStyle: makeAmountGrey,
             formatExpr: format.forEdit,
             unformatExpr: format.fromEdit,
           }}
+          formatter={
+            !editing && hasRolloverCover
+              ? value => (
+                  <View
+                    style={{
+                      alignItems: 'flex-end',
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    <Text>{format(value, 'financial')}</Text>
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        color: theme.pageTextSubdued,
+                      }}
+                    >
+                      +{format(rolloverCover, 'financial')}
+                    </Text>
+                  </View>
+                )
+              : undefined
+          }
           inputProps={{
             onBlur: () => {
               onEdit(null);
@@ -503,6 +544,12 @@ export const CategoryMonth = memo(function CategoryMonth({
             <BalanceWithCarryover
               isDisabled={category.is_income}
               carryover={trackingBudget.catCarryover(category.id)}
+              overspendRollover={trackingBudget.catOverspendRollover(
+                category.id,
+              )}
+              overspendAccepted={trackingBudget.catOverspendAccepted(
+                category.id,
+              )}
               balance={trackingBudget.catBalance(category.id)}
               goal={trackingBudget.catGoal(category.id)}
               budgeted={trackingBudget.catBudgeted(category.id)}
@@ -536,6 +583,31 @@ export const CategoryMonth = memo(function CategoryMonth({
                 onMenuAction(month, 'carryover', {
                   category: category.id,
                   flag: carryover,
+                });
+              }}
+              onOverspendRollover={flag => {
+                onMenuAction(month, 'overspend-rollover', {
+                  category: category.id,
+                  flag,
+                });
+                showUndoNotification({
+                  message: flag
+                    ? translate(
+                        'Overspending will roll over to next month only.',
+                      )
+                    : translate('Overspending rollover removed.'),
+                });
+              }}
+              onAcceptOverspending={amount => {
+                onMenuAction(month, 'accept-overspending', {
+                  category: category.id,
+                  amount,
+                });
+                showUndoNotification({
+                  message:
+                    amount != null
+                      ? translate('Overspending accepted for this month.')
+                      : translate('Accepted overspending removed.'),
                 });
               }}
             />

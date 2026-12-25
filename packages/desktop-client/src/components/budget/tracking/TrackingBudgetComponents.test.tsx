@@ -187,4 +187,21 @@ describe('Tracking budget expense category goal', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it('displays effective budget with rollover badge while keeping base budget for goal ring', async () => {
+    sheetValues = {
+      'goal-groceries': 30000,
+      'budget-groceries': 30000,
+      'overspend-rollover-cover-groceries': 42143,
+      'effective-budget-groceries': 72143,
+      'sum-amount-groceries': 0,
+      'leftover-groceries': 30000,
+    };
+    await renderCategoryMonth(expenseCategory);
+    expect(screen.getByText('721.43')).toBeInTheDocument();
+    expect(screen.getByText('+421.43')).toBeInTheDocument();
+    expect(
+      screen.getByTitle('300.00 + 421.43 overspending rollover = 721.43'),
+    ).toBeInTheDocument();
+  });
 });

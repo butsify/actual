@@ -38,6 +38,13 @@ describe('setI18NextLanguage', () => {
     expect(translations['Current account balance']).toBe(
       'Aktueller Kontostand',
     );
+    expect(translations['Roll over overspending to next month']).toBe(
+      'Überziehung ins nächste Monat übertragen',
+    );
+    expect(translations['Accept overspending']).toBe('Überziehung akzeptieren');
+    expect(translations['Enable permanent rollover']).toBe(
+      'Dauerhaftes Rollover aktivieren',
+    );
     expect(translations.Balance).toBe('Saldo');
     expect(translations.Current).toBe('Upstream translation');
   });

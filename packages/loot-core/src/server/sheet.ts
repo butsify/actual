@@ -6,6 +6,13 @@ import * as sqlite from '#platform/server/sqlite';
 import { sheetForMonth } from '#shared/months';
 import * as Platform from '#shared/platform';
 
+import {
+  isOverspendRolloverValue,
+  OVERSPEND_ACCEPTED_PREFIX,
+  OVERSPEND_ROLLOVER_PREFIX,
+  parseAcceptedAmount,
+  parseTrackingOverspendPrefId,
+} from './budget/tracking-overspend';
 import type * as DbModule from './db';
 import type {
   DbPreference,
@@ -250,6 +257,32 @@ export async function loadUserBudgets(db: typeof DbModule): Promise<void> {
           `${sheetName}!long-goal-${budget.category}`,
           budget.long_goal,
         );
+      }
+    }
+
+    // For tracking budgets, load one-month overspending rollover and accepted markers
+    if (budgetType === 'tracking') {
+      const overspendPrefs = await db.all<Pick<DbPreference, 'id' | 'value'>>(
+        `SELECT id, value FROM preferences WHERE id LIKE ? OR id LIKE ?`,
+        [`${OVERSPEND_ROLLOVER_PREFIX}%`, `${OVERSPEND_ACCEPTED_PREFIX}%`],
+      );
+      for (const pref of overspendPrefs) {
+        const parsed = parseTrackingOverspendPrefId(pref.id);
+        if (!parsed) {
+          continue;
+        }
+        const sheetName = sheetForMonth(parsed.month);
+        if (parsed.kind === 'rollover') {
+          sheet.set(
+            `${sheetName}!overspend-rollover-${parsed.categoryId}`,
+            isOverspendRolloverValue(pref.value),
+          );
+        } else {
+          sheet.set(
+            `${sheetName}!overspend-accepted-${parsed.categoryId}`,
+            parseAcceptedAmount(pref.value) ?? 0,
+          );
+        }
       }
     }
 

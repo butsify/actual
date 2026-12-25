@@ -16,6 +16,10 @@ import type {
 } from './cleanup-template';
 import { applyGroupCleanups, parseCleanupDef } from './cleanup-template';
 import type { TemplateNotification } from './template-notification';
+import {
+  isOverspendRolloverValue,
+  overspendRolloverPrefKey,
+} from './tracking-overspend';
 
 export async function processTrackingCleanup(
   month: string,
@@ -115,6 +119,12 @@ export async function processTrackingCleanup(
       [dbMonth, category.id],
     );
     if (carryover?.carryover) continue;
+
+    const overspendRollover = await db.first<Pick<db.DbPreference, 'value'>>(
+      'SELECT value FROM preferences WHERE id = ?',
+      [overspendRolloverPrefKey(month, category.id)],
+    );
+    if (isOverspendRolloverValue(overspendRollover?.value)) continue;
 
     const budgeted = await getSheetValue(sheetName, `budget-${category.id}`);
     const cover = Math.min(Math.abs(balance), pool);

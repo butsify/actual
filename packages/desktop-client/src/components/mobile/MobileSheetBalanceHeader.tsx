@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from 'react';
 
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
@@ -6,7 +6,11 @@ import { theme } from '@actual-app/components/theme';
 import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 
-import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
+import {
+  BalanceWithCarryover,
+  OverspendAcceptedIndicator,
+  OverspendRolloverIndicator,
+} from '#components/budget/BalanceWithCarryover';
 import { CellValueText } from '#components/spreadsheet/CellValue';
 
 import { MobileSheetCarryoverIndicator } from './MobileSheetCarryoverIndicator';
@@ -16,6 +20,8 @@ type MobileSheetBalanceHeaderProps = {
 } & Pick<
   ComponentPropsWithoutRef<typeof BalanceWithCarryover>,
   | 'carryover'
+  | 'overspendRollover'
+  | 'overspendAccepted'
   | 'balance'
   | 'goal'
   | 'budgeted'
@@ -23,6 +29,50 @@ type MobileSheetBalanceHeaderProps = {
   | 'isIncome'
   | 'category'
 >;
+
+function MobileSheetOverspendRolloverIndicator({
+  style,
+  title,
+}: {
+  style?: CSSProperties;
+  title?: string;
+}) {
+  return (
+    <OverspendRolloverIndicator
+      title={title}
+      style={{
+        width: 15,
+        height: 15,
+        display: 'inline-flex',
+        position: 'relative',
+        right: undefined,
+        ...style,
+      }}
+    />
+  );
+}
+
+function MobileSheetOverspendAcceptedIndicator({
+  style,
+  title,
+}: {
+  style?: CSSProperties;
+  title?: string;
+}) {
+  return (
+    <OverspendAcceptedIndicator
+      title={title}
+      style={{
+        width: 15,
+        height: 15,
+        display: 'inline-flex',
+        position: 'relative',
+        right: undefined,
+        ...style,
+      }}
+    />
+  );
+}
 
 export function MobileSheetBalanceHeader({
   label,
@@ -49,6 +99,8 @@ export function MobileSheetBalanceHeader({
         isDisabled
         shouldInlineGoalStatus
         CarryoverIndicator={MobileSheetCarryoverIndicator}
+        OverspendRolloverIndicator={MobileSheetOverspendRolloverIndicator}
+        OverspendAcceptedIndicator={MobileSheetOverspendAcceptedIndicator}
         {...bindings}
       >
         {props => (

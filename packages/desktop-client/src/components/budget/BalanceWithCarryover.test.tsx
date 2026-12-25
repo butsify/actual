@@ -25,7 +25,7 @@ vi.mock('@actual-app/components/hooks/useResponsive', () => ({
   useResponsive: () => ({ isNarrowWidth: false }),
 }));
 
-let sheetValues: Record<string, number | null> = {};
+let sheetValues: Record<string, number | boolean | null> = {};
 
 vi.mock('#hooks/useSheetValue', () => ({
   useSheetValue: (binding: string | { name: string }) => {
@@ -122,6 +122,16 @@ function renderBalance({
     : budget.catBalance(shownCategory.id);
   const bindings = {
     carryover: budget.catCarryover(shownCategory.id),
+    ...(budgetType === 'tracking' && !isIncome
+      ? {
+          overspendRollover: trackingBudget.catOverspendRollover(
+            shownCategory.id,
+          ),
+          overspendAccepted: trackingBudget.catOverspendAccepted(
+            shownCategory.id,
+          ),
+        }
+      : {}),
     balance,
     goal: budget.catGoal(shownCategory.id),
     budgeted: budget.catBudgeted(shownCategory.id),
@@ -237,6 +247,53 @@ describe('BalanceWithCarryover goal progress ring', () => {
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
       color: theme.budgetNumberPositive,
+    });
+  });
+
+  it('shows the stop-arrow indicator for one-month overspending rollover in tracking budgets', () => {
+    sheetValues = {
+      'budget-groceries': 30000,
+      'leftover-groceries': -42143,
+      'overspend-rollover-groceries': true,
+    };
+    const container = renderBalance({ budgetType: 'tracking' });
+    expect(
+      container.querySelector(
+        '[title="Overspending rolls over to next month only"]',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
+      color: theme.budgetNumberNegative,
+    });
+  });
+
+  it('mutes accepted overspending and shows a checkmark until spending goes deeper', () => {
+    sheetValues = {
+      'budget-groceries': 30000,
+      'leftover-groceries': -42143,
+      'overspend-accepted-groceries': -42143,
+    };
+    const first = renderBalance({ budgetType: 'tracking' });
+    expect(
+      first.querySelector('[title="Overspending accepted"]'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
+      color: theme.pageTextSubdued,
+    });
+
+    sheetValues = {
+      'budget-groceries': 30000,
+      'leftover-groceries': -45000,
+      'overspend-accepted-groceries': -42143,
+    };
+    const second = renderBalance({ budgetType: 'tracking' });
+    expect(
+      second.querySelector('[title="Overspending accepted"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      within(second).getByTestId('budget202401!leftover-groceries'),
+    ).toHaveStyle({
+      color: theme.budgetNumberNegative,
     });
   });
 

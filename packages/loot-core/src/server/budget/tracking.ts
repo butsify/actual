@@ -61,6 +61,34 @@ export async function createCategory(cat, sheetName, prevSheetName) {
   });
 
   sheet.get().createStatic(sheetName, `carryover-${cat.id}`, false);
+  sheet.get().createStatic(sheetName, `overspend-rollover-${cat.id}`, false);
+  sheet.get().createStatic(sheetName, `overspend-accepted-${cat.id}`, 0);
+
+  sheet.get().createDynamic(sheetName, `overspend-rollover-cover-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [
+      `${prevSheetName}!overspend-rollover-${cat.id}`,
+      `${prevSheetName}!leftover-${cat.id}`,
+      `${prevSheetName}!carryover-${cat.id}`,
+    ],
+    run: (prevOverspendRollover, prevLeftover, prevCarryover) => {
+      if (cat.is_income) {
+        return 0;
+      }
+      if (prevOverspendRollover && !prevCarryover && number(prevLeftover) < 0) {
+        return safeNumber(-number(prevLeftover));
+      }
+      return 0;
+    },
+  });
+
+  sheet.get().createDynamic(sheetName, `effective-budget-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [`budget-${cat.id}`, `overspend-rollover-cover-${cat.id}`],
+    run: (budgeted, rolloverCover) => {
+      return safeNumber(number(budgeted) + number(rolloverCover));
+    },
+  });
 }
 
 export function createCategoryGroup(group, sheetName) {
@@ -76,7 +104,7 @@ export function createCategoryGroup(group, sheetName) {
     initialValue: 0,
     dependencies: group.categories
       .filter(cat => !cat.hidden)
-      .map(cat => `budget-${cat.id}`),
+      .map(cat => `effective-budget-${cat.id}`),
     run: sumAmounts,
   });
   sheet.get().createDynamic(sheetName, 'group-leftover-' + group.id, {
@@ -152,7 +180,7 @@ export function handleCategoryChange(months, oldValue, newValue) {
     sheet
       .get()
       .addDependencies(sheetName, `group-budget-${groupId}`, [
-        `budget-${catId}`,
+        `effective-budget-${catId}`,
       ]);
     sheet
       .get()
@@ -170,7 +198,7 @@ export function handleCategoryChange(months, oldValue, newValue) {
     sheet
       .get()
       .removeDependencies(sheetName, `group-budget-${groupId}`, [
-        `budget-${catId}`,
+        `effective-budget-${catId}`,
       ]);
     sheet
       .get()

@@ -71,9 +71,13 @@ export type Spreadsheets = {
     'group-budget': number;
     'group-leftover': number;
     budget: number;
+    'effective-budget': number;
     'sum-amount': number;
     leftover: number;
     carryover: number;
+    'overspend-rollover': boolean;
+    'overspend-rollover-cover': number;
+    'overspend-accepted': number;
     goal: number;
     'long-goal': number;
   };

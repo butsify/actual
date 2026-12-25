@@ -44,6 +44,8 @@ export type BudgetHandlers = {
   'budget/transfer-category': typeof actions.transferCategory;
   'budget/copy-until-year-end': typeof actions.copyUntilYearEnd;
   'budget/set-carryover': typeof actions.setCategoryCarryover;
+  'budget/set-overspend-rollover': typeof actions.setTrackingOverspendRollover;
+  'budget/set-overspend-accepted': typeof actions.setTrackingOverspendAccepted;
   'budget/reset-income-carryover': typeof actions.resetIncomeCarryover;
   'get-categories': typeof getCategories;
   'get-budget-bounds': typeof getBudgetBounds;
@@ -137,6 +139,14 @@ app.method(
 app.method(
   'budget/set-carryover',
   mutator(undoable(actions.setCategoryCarryover)),
+);
+app.method(
+  'budget/set-overspend-rollover',
+  mutator(undoable(actions.setTrackingOverspendRollover)),
+);
+app.method(
+  'budget/set-overspend-accepted',
+  mutator(undoable(actions.setTrackingOverspendAccepted)),
 );
 app.method(
   'budget/reset-income-carryover',
@@ -298,7 +308,13 @@ async function trackingBudgetMonth({ month }: { month: string }) {
       ]);
 
       if (!group.is_income) {
-        values.push(value(`carryover-${cat.id}`));
+        values.push(
+          value(`carryover-${cat.id}`),
+          value(`effective-budget-${cat.id}`),
+          value(`overspend-rollover-${cat.id}`),
+          value(`overspend-rollover-cover-${cat.id}`),
+          value(`overspend-accepted-${cat.id}`),
+        );
       }
     }
   }

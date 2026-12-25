@@ -11,6 +11,11 @@ import type { IntegerAmount } from '#shared/util';
 import type { CategoryEntity } from '#types/models';
 
 import {
+  overspendAcceptedPrefKey,
+  overspendRolloverPrefKey,
+  parseAcceptedAmount,
+} from './tracking-overspend';
+import {
   getWeeklyAverageWindow,
   trimWeeklyAverageWindow,
 } from './weekly-average';
@@ -758,6 +763,21 @@ export async function copyUntilYearEnd({
   });
 }
 
+function setPreference(id: string, value: string): Promise<void> {
+  return db.update('preferences', { id, value });
+}
+
+function clearPreferenceIfExists(id: string): Promise<void> | undefined {
+  const existing = db.firstSync<Pick<db.DbPreference, 'id' | 'value'>>(
+    `SELECT id, value FROM preferences WHERE id = ?`,
+    [id],
+  );
+  if (existing && existing.value) {
+    return setPreference(id, '');
+  }
+  return undefined;
+}
+
 export async function setCategoryCarryover({
   startMonth,
   category,
@@ -769,10 +789,92 @@ export async function setCategoryCarryover({
 }): Promise<void> {
   const table = getBudgetTable();
   const months = getAllMonths(startMonth);
+  const tracking = isTrackingBudget();
 
   await batchMessages(async () => {
     for (const month of months) {
       void setCarryover(table, category, dbMonth(month).toString(), flag);
+      if (tracking && flag) {
+        void clearPreferenceIfExists(overspendRolloverPrefKey(month, category));
+        void clearPreferenceIfExists(overspendAcceptedPrefKey(month, category));
+      }
+    }
+  });
+}
+
+export async function setTrackingOverspendRollover({
+  month,
+  category,
+  flag,
+}: {
+  month: string;
+  category: string;
+  flag: boolean;
+}): Promise<void> {
+  if (!isTrackingBudget()) {
+    return;
+  }
+  const cat = db.firstSync<Pick<db.DbCategory, 'is_income'>>(
+    `SELECT is_income FROM categories WHERE id = ?`,
+    [category],
+  );
+  if (cat?.is_income === 1) {
+    return;
+  }
+
+  await batchMessages(async () => {
+    void setPreference(
+      overspendRolloverPrefKey(month, category),
+      flag ? '1' : '',
+    );
+    if (flag) {
+      void clearPreferenceIfExists(overspendAcceptedPrefKey(month, category));
+      const existingCarryover = db.firstSync<
+        Pick<db.DbReflectBudget, 'carryover'>
+      >(
+        `SELECT carryover FROM reflect_budgets WHERE month = ? AND category = ?`,
+        [dbMonth(month), category],
+      );
+      if (existingCarryover?.carryover === 1) {
+        void setCarryover(
+          'reflect_budgets',
+          category,
+          dbMonth(month).toString(),
+          false,
+        );
+      }
+    }
+  });
+}
+
+export async function setTrackingOverspendAccepted({
+  month,
+  category,
+  amount,
+}: {
+  month: string;
+  category: string;
+  amount: number | null;
+}): Promise<void> {
+  if (!isTrackingBudget()) {
+    return;
+  }
+  const cat = db.firstSync<Pick<db.DbCategory, 'is_income'>>(
+    `SELECT is_income FROM categories WHERE id = ?`,
+    [category],
+  );
+  if (cat?.is_income === 1) {
+    return;
+  }
+
+  const normalized = parseAcceptedAmount(amount);
+  await batchMessages(async () => {
+    void setPreference(
+      overspendAcceptedPrefKey(month, category),
+      normalized == null ? '' : String(normalized),
+    );
+    if (normalized != null) {
+      void clearPreferenceIfExists(overspendRolloverPrefKey(month, category));
     }
   });
 }

@@ -4,6 +4,7 @@ import type {
   ComponentType,
   CSSProperties,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { SvgArrowThinRight } from '@actual-app/components/icons/v1';
 import { theme } from '@actual-app/components/theme';
@@ -25,11 +26,69 @@ import { getGoalRingProgress, makeBalanceAmountStyle } from './util';
 
 type CarryoverIndicatorProps = {
   style?: CSSProperties;
+  title?: string;
 };
 
-export function CarryoverIndicator({ style }: CarryoverIndicatorProps) {
+export function SvgArrowRightStop({
+  width = 10,
+  height = 10,
+  style,
+}: {
+  width?: number | string;
+  height?: number | string;
+  style?: CSSProperties;
+}) {
+  return (
+    <svg
+      viewBox="0 0 14 10"
+      width={width}
+      height={height}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={style}
+    >
+      <path d="M1 5h8" />
+      <path d="M6.5 2L9.5 5l-3 3" />
+      <path d="M12.2 1.5v7" />
+    </svg>
+  );
+}
+
+export function SvgCheckSmall({
+  width = 9,
+  height = 9,
+  style,
+}: {
+  width?: number | string;
+  height?: number | string;
+  style?: CSSProperties;
+}) {
+  return (
+    <svg
+      viewBox="0 0 12 12"
+      width={width}
+      height={height}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={style}
+    >
+      <path d="M2 6.5l2.7 2.7L10 3.2" />
+    </svg>
+  );
+}
+
+export function CarryoverIndicator({ style, title }: CarryoverIndicatorProps) {
   return (
     <View
+      title={title}
       style={{
         marginLeft: 2,
         position: 'absolute',
@@ -44,6 +103,60 @@ export function CarryoverIndicator({ style }: CarryoverIndicatorProps) {
       <SvgArrowThinRight
         width={style?.width || 7}
         height={style?.height || 7}
+        style={style}
+      />
+    </View>
+  );
+}
+
+export function OverspendRolloverIndicator({
+  style,
+  title,
+}: CarryoverIndicatorProps) {
+  return (
+    <View
+      title={title}
+      style={{
+        marginLeft: 2,
+        position: 'absolute',
+        right: '-8px',
+        alignSelf: 'center',
+        justifyContent: 'center',
+        top: 0,
+        bottom: 0,
+        ...style,
+      }}
+    >
+      <SvgArrowRightStop
+        width={style?.width || 10}
+        height={style?.height || 8}
+        style={style}
+      />
+    </View>
+  );
+}
+
+export function OverspendAcceptedIndicator({
+  style,
+  title,
+}: CarryoverIndicatorProps) {
+  return (
+    <View
+      title={title}
+      style={{
+        marginLeft: 2,
+        position: 'absolute',
+        right: '-7px',
+        alignSelf: 'center',
+        justifyContent: 'center',
+        top: 0,
+        bottom: 0,
+        ...style,
+      }}
+    >
+      <SvgCheckSmall
+        width={style?.width || 9}
+        height={style?.height || 9}
         style={style}
       />
     </View>
@@ -70,6 +183,8 @@ type BalanceWithCarryoverProps = Omit<
 > & {
   children?: ChildrenWithClassName;
   carryover: Binding<'envelope-budget' | 'tracking-budget', 'carryover'>;
+  overspendRollover?: Binding<'tracking-budget', 'overspend-rollover'>;
+  overspendAccepted?: Binding<'tracking-budget', 'overspend-accepted'>;
   /**
    * Expense category balance binding is `leftover`,
    * while income category balance binding is `sum-amount`.
@@ -90,10 +205,14 @@ type BalanceWithCarryoverProps = Omit<
   isIncome?: boolean;
   shouldInlineGoalStatus?: boolean;
   CarryoverIndicator?: ComponentType<CarryoverIndicatorProps>;
+  OverspendRolloverIndicator?: ComponentType<CarryoverIndicatorProps>;
+  OverspendAcceptedIndicator?: ComponentType<CarryoverIndicatorProps>;
 };
 
 export function BalanceWithCarryover({
   carryover,
+  overspendRollover,
+  overspendAccepted,
   balance,
   goal,
   budgeted,
@@ -103,10 +222,35 @@ export function BalanceWithCarryover({
   isIncome,
   shouldInlineGoalStatus,
   CarryoverIndicator: CarryoverIndicatorComponent = CarryoverIndicator,
+  OverspendRolloverIndicator:
+    OverspendRolloverIndicatorComponent = OverspendRolloverIndicator,
+  OverspendAcceptedIndicator:
+    OverspendAcceptedIndicatorComponent = OverspendAcceptedIndicator,
   children,
   ...props
 }: BalanceWithCarryoverProps) {
+  const { t } = useTranslation();
   const carryoverValue = useSheetValue(carryover);
+  // Keep hook calls unconditional; reuse `carryover` when tracking-only bindings are omitted.
+  const rawOverspendRollover = useSheetValue(
+    (overspendRollover ?? carryover) as Binding<
+      'envelope-budget' | 'tracking-budget',
+      'carryover'
+    >,
+  );
+  const rawOverspendAccepted = useSheetValue(
+    (overspendAccepted ?? carryover) as Binding<
+      'envelope-budget' | 'tracking-budget',
+      'carryover'
+    >,
+  );
+  const overspendRolloverValue = overspendRollover
+    ? Boolean(rawOverspendRollover)
+    : false;
+  const acceptedAmount =
+    overspendAccepted && typeof rawOverspendAccepted === 'number'
+      ? rawOverspendAccepted
+      : null;
   const { goalValue, longGoalValue } = useBudgetGoalValues(
     goal,
     longGoal,
@@ -123,6 +267,18 @@ export function BalanceWithCarryover({
   const getHave = (balanceValue: number) =>
     longGoalValue === 1 ? balanceValue : budgetedValue;
 
+  const isOverspendAccepted = (balanceValue: number) =>
+    !isIncome &&
+    !carryoverValue &&
+    !overspendRolloverValue &&
+    balanceValue < 0 &&
+    acceptedAmount != null &&
+    acceptedAmount < 0 &&
+    balanceValue >= acceptedAmount;
+
+  const isOneMonthRollover = (balanceValue: number) =>
+    !isIncome && !carryoverValue && overspendRolloverValue && balanceValue < 0;
+
   const getRingProgress = (balanceValue: number) =>
     canShowGoal
       ? getGoalRingProgress(
@@ -134,12 +290,14 @@ export function BalanceWithCarryover({
       : null;
 
   const getBalanceAmountStyle = (balanceValue: number) =>
-    makeBalanceAmountStyle(
-      balanceValue,
-      canShowGoal ? goalValue : null,
-      getHave(balanceValue),
-      decimalPlaces,
-    );
+    isOverspendAccepted(balanceValue)
+      ? { color: theme.pageTextSubdued }
+      : makeBalanceAmountStyle(
+          balanceValue,
+          canShowGoal ? goalValue : null,
+          getHave(balanceValue),
+          decimalPlaces,
+        );
 
   const getDefaultClassName = (balanceValue: number) =>
     css({
@@ -201,6 +359,18 @@ export function BalanceWithCarryover({
             {carryoverValue && (
               <CarryoverIndicatorComponent
                 style={getBalanceAmountStyle(balanceValue)}
+              />
+            )}
+            {isOneMonthRollover(balanceValue) && (
+              <OverspendRolloverIndicatorComponent
+                style={getBalanceAmountStyle(balanceValue)}
+                title={t('Overspending rolls over to next month only')}
+              />
+            )}
+            {isOverspendAccepted(balanceValue) && (
+              <OverspendAcceptedIndicatorComponent
+                style={getBalanceAmountStyle(balanceValue)}
+                title={t('Overspending accepted')}
               />
             )}
             {shouldInlineGoalStatus && canShowGoal && goalValue != null && (

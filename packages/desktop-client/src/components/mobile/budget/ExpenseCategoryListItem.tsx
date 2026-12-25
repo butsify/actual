@@ -23,6 +23,7 @@ import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useUndo } from '#hooks/useUndo';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
+import type { Binding } from '#spreadsheet';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
 import { BalanceCell } from './BalanceCell';
@@ -127,10 +128,30 @@ function ExpenseCategoryCells({
   });
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
 
-  const budgeted =
+  const budgeted: Binding<'tracking-budget', 'budget' | 'effective-budget'> =
     budgetType === 'tracking'
-      ? trackingBudget.catBudgeted(category.id)
-      : envelopeBudget.catBudgeted(category.id);
+      ? trackingBudget.catEffectiveBudgeted(category.id)
+      : trackingBudget.catBudgeted(category.id);
+
+  const rolloverBinding: Binding<
+    'tracking-budget',
+    'overspend-rollover-cover' | 'budget'
+  > =
+    budgetType === 'tracking'
+      ? trackingBudget.catOverspendRolloverCover(category.id)
+      : trackingBudget.catBudgeted(category.id);
+
+  const rolloverCover = useSheetValue<
+    'tracking-budget',
+    'overspend-rollover-cover' | 'budget'
+  >(rolloverBinding);
+  const trackingRolloverCover =
+    budgetType === 'tracking' &&
+    !category.is_income &&
+    typeof rolloverCover === 'number' &&
+    rolloverCover > 0
+      ? rolloverCover
+      : 0;
 
   const spent =
     budgetType === 'tracking'
@@ -163,6 +184,7 @@ function ExpenseCategoryCells({
           type="financial"
           category={category}
           month={month}
+          rolloverCover={trackingRolloverCover}
           onBudgetAction={onBudgetAction}
         />
       </View>
@@ -251,6 +273,43 @@ export function ExpenseCategoryListItem({
       });
     },
     [category, onBudgetAction, month],
+  );
+
+  const onOverspendRollover = useCallback(
+    (flag: boolean) => {
+      if (!category) {
+        return;
+      }
+      onBudgetAction(month, 'overspend-rollover', {
+        category: category.id,
+        flag,
+      });
+      showUndoNotification({
+        message: flag
+          ? t('Overspending will roll over to next month only.')
+          : t('Overspending rollover removed.'),
+      });
+    },
+    [category, onBudgetAction, month, showUndoNotification, t],
+  );
+
+  const onAcceptOverspending = useCallback(
+    (amount: number | null) => {
+      if (!category) {
+        return;
+      }
+      onBudgetAction(month, 'accept-overspending', {
+        category: category.id,
+        amount,
+      });
+      showUndoNotification({
+        message:
+          amount != null
+            ? t('Overspending accepted for this month.')
+            : t('Accepted overspending removed.'),
+      });
+    },
+    [category, onBudgetAction, month, showUndoNotification, t],
   );
 
   const catBalance = useSheetValue<
@@ -419,6 +478,8 @@ export function ExpenseCategoryListItem({
               month,
               categoryId: category.id,
               onCarryover,
+              onOverspendRollover,
+              onAcceptOverspending,
             },
           },
         }),
@@ -430,6 +491,8 @@ export function ExpenseCategoryListItem({
     dispatch,
     month,
     onCarryover,
+    onOverspendRollover,
+    onAcceptOverspending,
     onTransfer,
     onCover,
     onFundGoal,

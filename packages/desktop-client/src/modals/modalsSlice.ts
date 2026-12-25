@@ -530,6 +530,8 @@ export type Modal =
         categoryId: CategoryEntity['id'];
         month: string;
         onCarryover: (carryover: boolean) => void;
+        onOverspendRollover?: (flag: boolean) => void;
+        onAcceptOverspending?: (amount: number | null) => void;
       };
     }
   | {

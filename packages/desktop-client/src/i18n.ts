@@ -28,6 +28,26 @@ const forkTranslations: Record<string, Record<string, string>> = {
     'Loading account balances…': 'Kontostände werden geladen…',
     'The budget changed before the account selection could be saved. Please select the accounts again.':
       'Das Budget wurde gewechselt, bevor die Kontoauswahl gespeichert werden konnte. Bitte wähle die Konten erneut aus.',
+    'Roll over overspending to next month':
+      'Überziehung ins nächste Monat übertragen',
+    'Remove overspending rollover': 'Überziehungs-Rollover entfernen',
+    'Overspending rolls over to next month only':
+      'Überziehung wird nur ins nächste Monat übertragen',
+    'Overspending will roll over to next month only.':
+      'Überziehung wird nur ins nächste Monat übertragen.',
+    'Overspending rollover removed.': 'Überziehungs-Rollover entfernt.',
+    'Accept overspending': 'Überziehung akzeptieren',
+    'Undo accepted overspending': 'Akzeptierte Überziehung aufheben',
+    'Overspending accepted': 'Überziehung akzeptiert',
+    'Overspending accepted for this month.':
+      'Überziehung für diesen Monat akzeptiert.',
+    'Accepted overspending removed.': 'Akzeptierte Überziehung aufgehoben.',
+    'Enable permanent rollover': 'Dauerhaftes Rollover aktivieren',
+    'Remove permanent rollover': 'Dauerhaftes Rollover entfernen',
+    '{{base}} + {{cover}} overspending rollover = {{total}}':
+      '{{base}} + {{cover}} Überziehungs-Rollover = {{total}}',
+    '+ {{cover}} overspending rollover = {{total}} total':
+      '+ {{cover}} Überziehungs-Rollover = {{total}} gesamt',
   },
 };
 

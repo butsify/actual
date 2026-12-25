@@ -717,6 +717,22 @@ type ApplyBudgetActionPayload =
       };
     }
   | {
+      type: 'overspend-rollover';
+      month: string;
+      args: {
+        category: CategoryEntity['id'];
+        flag: boolean;
+      };
+    }
+  | {
+      type: 'accept-overspending';
+      month: string;
+      args: {
+        category: CategoryEntity['id'];
+        amount: number | null;
+      };
+    }
+  | {
       type: 'reset-income-carryover';
       month: string;
       args?: never;
@@ -860,6 +876,22 @@ export function useBudgetActions() {
             startMonth: month,
             category: args.category,
             flag: args.flag,
+          });
+          return null;
+        }
+        case 'overspend-rollover': {
+          await send('budget/set-overspend-rollover', {
+            month,
+            category: args.category,
+            flag: args.flag,
+          });
+          return null;
+        }
+        case 'accept-overspending': {
+          await send('budget/set-overspend-accepted', {
+            month,
+            category: args.category,
+            amount: args.amount,
           });
           return null;
         }

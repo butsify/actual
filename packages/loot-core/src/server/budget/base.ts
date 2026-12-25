@@ -11,6 +11,11 @@ import type { CategoryGroupEntity } from '#types/models';
 import * as budgetActions from './actions';
 import * as envelopeBudget from './envelope';
 import * as trackingBudget from './tracking';
+import {
+  isOverspendRolloverValue,
+  parseAcceptedAmount,
+  parseTrackingOverspendPrefId,
+} from './tracking-overspend';
 
 // How far ahead budget months are available. Planning past the minimum
 // keeps a few empty months after the latest allocation, up to a hard cap
@@ -340,6 +345,26 @@ export function triggerBudgetChanges(oldValues, newValues) {
           }
         } else if (table === 'accounts') {
           handleAccountChange(createdMonths, oldValue, newValue);
+        } else if (table === 'preferences' && budgetType === 'tracking') {
+          const parsed = parseTrackingOverspendPrefId(newValue.id);
+          if (parsed) {
+            const sheetName = monthUtils.sheetForMonth(parsed.month);
+            if (parsed.kind === 'rollover') {
+              sheet
+                .get()
+                .set(
+                  `${sheetName}!overspend-rollover-${parsed.categoryId}`,
+                  isOverspendRolloverValue(newValue.value),
+                );
+            } else {
+              sheet
+                .get()
+                .set(
+                  `${sheetName}!overspend-accepted-${parsed.categoryId}`,
+                  parseAcceptedAmount(newValue.value) ?? 0,
+                );
+            }
+          }
         }
       });
     });

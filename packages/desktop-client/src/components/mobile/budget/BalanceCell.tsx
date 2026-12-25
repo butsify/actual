@@ -11,7 +11,11 @@ import type { CategoryEntity } from '@actual-app/core/types/models';
 import { css, cx } from '@emotion/css';
 import { AutoTextSize } from 'auto-text-size';
 
-import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
+import {
+  BalanceWithCarryover,
+  SvgArrowRightStop,
+  SvgCheckSmall,
+} from '#components/budget/BalanceWithCarryover';
 import {
   getGoalRingLabel,
   GoalProgressRing,
@@ -71,6 +75,16 @@ export function BalanceCell({
       ? trackingBudget.catCarryover(category.id)
       : envelopeBudget.catCarryover(category.id);
 
+  const overspendRollover =
+    budgetType === 'tracking' && !category.is_income
+      ? trackingBudget.catOverspendRollover(category.id)
+      : undefined;
+
+  const overspendAccepted =
+    budgetType === 'tracking' && !category.is_income
+      ? trackingBudget.catOverspendAccepted(category.id)
+      : undefined;
+
   const format = useFormat();
 
   return (
@@ -80,6 +94,8 @@ export function BalanceCell({
       })} // Translated aria-label
       type="financial"
       carryover={carryover}
+      overspendRollover={overspendRollover}
+      overspendAccepted={overspendAccepted}
       balance={binding}
       goal={goal}
       budgeted={budgeted}
@@ -87,6 +103,8 @@ export function BalanceCell({
       category={category}
       isIncome={category.is_income}
       CarryoverIndicator={MobileCarryoverIndicator}
+      OverspendRolloverIndicator={MobileOverspendRolloverIndicator}
+      OverspendAcceptedIndicator={MobileOverspendAcceptedIndicator}
     >
       {({ type, value, className: defaultClassName }, ringProgress) => {
         const hasRing = ringProgress != null;
@@ -171,6 +189,66 @@ function MobileCarryoverIndicator({ style }: { style?: CSSProperties }) {
       <SvgArrowThickRight
         width={11}
         height={11}
+        // oxlint-disable-next-line actual/theme-token-roles
+        style={{ color: theme.pillBackgroundLight }}
+      />
+    </View>
+  );
+}
+
+function MobileOverspendRolloverIndicator({
+  style,
+  title,
+}: {
+  style?: CSSProperties;
+  title?: string;
+}) {
+  return (
+    <View
+      title={title}
+      style={{
+        position: 'absolute',
+        right: '-4px',
+        top: '-5px',
+        borderRadius: '50%',
+        padding: 1,
+        // oxlint-disable-next-line actual/theme-token-roles
+        backgroundColor: style?.color ?? theme.pillText,
+      }}
+    >
+      <SvgArrowRightStop
+        width={10}
+        height={10}
+        // oxlint-disable-next-line actual/theme-token-roles
+        style={{ color: theme.pillBackgroundLight }}
+      />
+    </View>
+  );
+}
+
+function MobileOverspendAcceptedIndicator({
+  style,
+  title,
+}: {
+  style?: CSSProperties;
+  title?: string;
+}) {
+  return (
+    <View
+      title={title}
+      style={{
+        position: 'absolute',
+        right: '-3px',
+        top: '-5px',
+        borderRadius: '50%',
+        padding: 1,
+        // oxlint-disable-next-line actual/theme-token-roles
+        backgroundColor: style?.color ?? theme.pageTextSubdued,
+      }}
+    >
+      <SvgCheckSmall
+        width={9}
+        height={9}
         // oxlint-disable-next-line actual/theme-token-roles
         style={{ color: theme.pillBackgroundLight }}
       />

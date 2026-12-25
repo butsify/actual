@@ -212,9 +212,15 @@ export const trackingBudget = {
   groupBalance: trackingParametrizedField('group-leftover'),
 
   catBudgeted: trackingParametrizedField('budget'),
+  catEffectiveBudgeted: trackingParametrizedField('effective-budget'),
   catSumAmount: trackingParametrizedField('sum-amount'),
   catBalance: trackingParametrizedField('leftover'),
   catCarryover: trackingParametrizedField('carryover'),
+  catOverspendRollover: trackingParametrizedField('overspend-rollover'),
+  catOverspendRolloverCover: trackingParametrizedField(
+    'overspend-rollover-cover',
+  ),
+  catOverspendAccepted: trackingParametrizedField('overspend-accepted'),
   catGoal: trackingParametrizedField('goal'),
   catLongGoal: trackingParametrizedField('long-goal'),
 } satisfies BudgetType<'tracking-budget'>;

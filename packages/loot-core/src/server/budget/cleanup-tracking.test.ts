@@ -34,10 +34,14 @@ function setup({
   categories,
   sheetValues,
   carryover = [],
+  overspendRollover = [],
+  overspendAccepted = {},
 }: {
   categories: TestCategory[];
   sheetValues: Record<string, number>;
   carryover?: string[];
+  overspendRollover?: string[];
+  overspendAccepted?: Record<string, number>;
 }) {
   vi.mocked(db.all).mockImplementation(async (sql: string) => {
     if (sql.includes('cleanup_groups')) return [];
@@ -50,6 +54,21 @@ function setup({
   });
   vi.mocked(db.first).mockImplementation(
     async (sql: string, params?: unknown[]) => {
+      if (sql.includes('preferences')) {
+        const key = String(params?.[0] ?? '');
+        const rolloverCategory = overspendRollover.find(
+          id => key === `tracking-overspend-rollover-${MONTH}-${id}`,
+        );
+        if (rolloverCategory) {
+          return { value: '1' };
+        }
+        for (const [id, amount] of Object.entries(overspendAccepted)) {
+          if (key === `tracking-overspend-accepted-${MONTH}-${id}`) {
+            return { value: String(amount) };
+          }
+        }
+        return null;
+      }
       expect(sql).toContain('reflect_budgets');
       return carryover.includes(params?.[1] as string)
         ? { carryover: 1 }
@@ -139,6 +158,52 @@ describe('cleanupTemplate - tracking budget', () => {
     await cleanupTemplate({ month: MONTH });
 
     expect(finalBudget('rollover')).toBeUndefined();
+  });
+
+  test('does not cover categories with one-month overspending rollover', async () => {
+    setup({
+      categories: [
+        { id: 'src', cleanup_def: [source] },
+        { id: 'once' },
+        { id: 'sink', cleanup_def: [sink(1)] },
+      ],
+      sheetValues: {
+        'budget-src': 1000,
+        'leftover-src': 1000,
+        'budget-once': 300,
+        'leftover-once': -500,
+        'budget-sink': 0,
+      },
+      overspendRollover: ['once'],
+    });
+
+    await cleanupTemplate({ month: MONTH });
+
+    expect(finalBudget('once')).toBeUndefined();
+    expect(finalBudget('sink')).toBe(1000);
+  });
+
+  test('still covers categories with accepted overspending', async () => {
+    setup({
+      categories: [
+        { id: 'src', cleanup_def: [source] },
+        { id: 'accepted' },
+        { id: 'sink', cleanup_def: [sink(1)] },
+      ],
+      sheetValues: {
+        'budget-src': 1000,
+        'leftover-src': 1000,
+        'budget-accepted': 300,
+        'leftover-accepted': -500,
+        'budget-sink': 0,
+      },
+      overspendAccepted: { accepted: -500 },
+    });
+
+    await cleanupTemplate({ month: MONTH });
+
+    expect(finalBudget('accepted')).toBe(800);
+    expect(finalBudget('sink')).toBe(500);
   });
 
   test('releases at most the current month budget of a rollover source', async () => {

@@ -12,35 +12,91 @@ import { useTrackingSheetValue } from './TrackingBudgetComponents';
 export type BalanceMenuActions = {
   categoryId: string;
   onCarryover: (carryover: boolean) => void;
+  onOverspendRollover?: (flag: boolean) => void;
+  onAcceptOverspending?: (amount: number | null) => void;
 };
 
 export function useBalanceMenu({
   categoryId,
   onCarryover,
+  onOverspendRollover,
+  onAcceptOverspending,
 }: BalanceMenuActions) {
   const { t } = useTranslation();
-  const carryover = useTrackingSheetValue(
-    trackingBudget.catCarryover(categoryId),
+  const carryover = Boolean(
+    useTrackingSheetValue(trackingBudget.catCarryover(categoryId)),
   );
+  const overspendRollover = Boolean(
+    useTrackingSheetValue(trackingBudget.catOverspendRollover(categoryId)),
+  );
+  const acceptedRaw = useTrackingSheetValue(
+    trackingBudget.catOverspendAccepted(categoryId),
+  );
+  const balance =
+    useTrackingSheetValue(trackingBudget.catBalance(categoryId)) ?? 0;
+
+  const isOverspent = balance < 0;
+  const acceptedAmount =
+    typeof acceptedRaw === 'number' && acceptedRaw < 0 ? acceptedRaw : null;
+  const isAccepted =
+    isOverspent && acceptedAmount != null && balance >= acceptedAmount;
 
   const onMenuSelect = (name: string) => {
     switch (name) {
       case 'carryover':
         onCarryover?.(!carryover);
         break;
+      case 'overspend-rollover':
+        onOverspendRollover?.(!overspendRollover);
+        break;
+      case 'accept-overspending':
+        onAcceptOverspending?.(isAccepted ? null : balance);
+        break;
       default:
         throw new Error(`Unrecognized menu option: ${String(name)}`);
     }
   };
 
-  const items: MenuItemObject<string>[] = [
-    {
-      name: 'carryover',
-      text: carryover
-        ? t('Remove overspending rollover')
-        : t('Rollover overspending'),
-    },
-  ];
+  let items: MenuItemObject<string>[];
+  if (overspendRollover) {
+    items = [
+      {
+        name: 'overspend-rollover',
+        text: t('Remove overspending rollover'),
+      },
+    ];
+  } else if (carryover) {
+    items = [
+      {
+        name: 'carryover',
+        text: t('Remove permanent rollover'),
+      },
+    ];
+  } else if (isOverspent) {
+    items = [
+      {
+        name: 'overspend-rollover',
+        text: t('Roll over overspending to next month'),
+      },
+      {
+        name: 'accept-overspending',
+        text: isAccepted
+          ? t('Undo accepted overspending')
+          : t('Accept overspending'),
+      },
+      {
+        name: 'carryover',
+        text: t('Enable permanent rollover'),
+      },
+    ];
+  } else {
+    items = [
+      {
+        name: 'carryover',
+        text: t('Enable permanent rollover'),
+      },
+    ];
+  }
 
   return { items, onMenuSelect };
 }
@@ -54,9 +110,16 @@ type BalanceMenuProps = Omit<
 export function BalanceMenu({
   categoryId,
   onCarryover,
+  onOverspendRollover,
+  onAcceptOverspending,
   ...props
 }: BalanceMenuProps) {
-  const { items, onMenuSelect } = useBalanceMenu({ categoryId, onCarryover });
+  const { items, onMenuSelect } = useBalanceMenu({
+    categoryId,
+    onCarryover,
+    onOverspendRollover,
+    onAcceptOverspending,
+  });
 
   return <Menu {...props} onMenuSelect={onMenuSelect} items={items} />;
 }

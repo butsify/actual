@@ -19,6 +19,7 @@ import { AmountInput } from '#components/mobile/transactions/AmountInput';
 import { CALCULATOR_KEYBOARD_HEIGHT } from '#components/mobile/transactions/CalculatorKeyboard';
 import { useCategory } from '#hooks/useCategory';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
+import { useFormat } from '#hooks/useFormat';
 import { useNotes } from '#hooks/useNotes';
 import type { Modal as ModalType } from '#modals/modalsSlice';
 
@@ -30,6 +31,7 @@ type BudgetMenuSheetProps = {
   categoryId: CategoryEntity['id'];
   month: string;
   budgeted: number;
+  rolloverCover?: number;
   items: MenuItemObject<string>[];
   onMenuSelect: (name: string) => void;
   onUpdateBudget: (amount: number) => void;
@@ -41,12 +43,14 @@ export function BudgetMenuSheet({
   categoryId,
   month,
   budgeted,
+  rolloverCover = 0,
   items,
   onMenuSelect,
   onUpdateBudget,
   onEditNotes,
 }: BudgetMenuSheetProps) {
   const { t } = useTranslation();
+  const format = useFormat();
   const { data: category } = useCategory(categoryId);
   const isMobileCalculatorEnabled = useFeatureFlag('mobileCalculator');
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
@@ -92,6 +96,21 @@ export function BudgetMenuSheet({
               data-testid="budget-amount"
               variant="large"
             />
+            {rolloverCover > 0 && (
+              <Text
+                style={{
+                  ...styles.smallText,
+                  color: theme.pageTextSubdued,
+                  marginTop: spacing.xxs,
+                  textAlign: 'center',
+                }}
+              >
+                {t('+ {{cover}} overspending rollover = {{total}} total', {
+                  cover: format(rolloverCover, 'financial'),
+                  total: format(budgeted + rolloverCover, 'financial'),
+                })}
+              </Text>
+            )}
           </View>
           {notes && <MobileSheetNotes notes={notes} />}
 

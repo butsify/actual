@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@actual-app/components/button';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
+import { theme } from '@actual-app/components/theme';
+import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { CategoryEntity } from '@actual-app/core/types/models';
@@ -20,30 +22,34 @@ import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useUndo } from '#hooks/useUndo';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
-import type { SheetFields } from '#spreadsheet';
+import type { Binding } from '#spreadsheet';
 
 import { getColumnWidth, PILL_STYLE } from './BudgetTable';
 
-type BudgetCellProps<
-  SheetFieldName extends SheetFields<'envelope-budget' | 'tracking-budget'>,
-> = ComponentPropsWithoutRef<
-  typeof CellValue<'envelope-budget' | 'tracking-budget', SheetFieldName>
+type BudgetCellProps = Omit<
+  ComponentPropsWithoutRef<
+    typeof CellValue<'tracking-budget', 'budget' | 'effective-budget'>
+  >,
+  'binding'
 > & {
+  binding:
+    | Binding<'envelope-budget', 'budget'>
+    | Binding<'tracking-budget', 'budget' | 'effective-budget'>;
   category: CategoryEntity;
   month: string;
+  rolloverCover?: number;
   onBudgetAction: (month: string, action: string, args: unknown) => void;
 };
 
-export function BudgetCell<
-  SheetFieldName extends SheetFields<'envelope-budget' | 'tracking-budget'>,
->({
+export function BudgetCell({
   binding,
   category,
   month,
+  rolloverCover = 0,
   onBudgetAction,
   children,
   ...props
-}: BudgetCellProps<SheetFieldName>) {
+}: BudgetCellProps) {
   const { t } = useTranslation();
   const locale = useLocale();
   const columnWidth = getColumnWidth();
@@ -173,7 +179,9 @@ export function BudgetCell<
 
   return (
     <CellValue
-      binding={binding}
+      binding={
+        binding as Binding<'tracking-budget', 'budget' | 'effective-budget'>
+      }
       type="financial"
       aria-label={t('Budgeted amount for {{categoryName}} category', {
         categoryName: category.name,
@@ -199,21 +207,37 @@ export function BudgetCell<
             })}
           >
             <PrivacyFilter>
-              <AutoTextSize
-                key={value}
-                as={Text}
-                minFontSizePx={6}
-                maxFontSizePx={12}
-                mode="oneline"
-                style={{
-                  ...styles.tnum,
-                  maxWidth: columnWidth,
-                  textAlign: 'right',
-                  fontSize: 12,
-                }}
-              >
-                {format(value, type)}
-              </AutoTextSize>
+              <View style={{ alignItems: 'flex-end', lineHeight: 1.1 }}>
+                <AutoTextSize
+                  key={value}
+                  as={Text}
+                  minFontSizePx={6}
+                  maxFontSizePx={12}
+                  mode="oneline"
+                  style={{
+                    ...styles.tnum,
+                    maxWidth: columnWidth,
+                    textAlign: 'right',
+                    fontSize: 12,
+                  }}
+                >
+                  {format(value, type)}
+                </AutoTextSize>
+                {rolloverCover > 0 && (
+                  <Text
+                    style={{
+                      ...styles.tnum,
+                      fontSize: 8,
+                      lineHeight: 1,
+                      color: theme.pageTextSubdued,
+                      maxWidth: columnWidth,
+                      textAlign: 'right',
+                    }}
+                  >
+                    +{format(rolloverCover, 'financial')}
+                  </Text>
+                )}
+              </View>
             </PrivacyFilter>
           </Button>
         )

@@ -60,16 +60,51 @@ export function useOverspentCategories({
     [budgetType, categories],
   );
 
+  const categoryOverspendRolloverBindings = useMemo(
+    () =>
+      budgetType === 'tracking'
+        ? categories.map(
+            category =>
+              [
+                category.id,
+                trackingBudget.catOverspendRollover(category.id),
+              ] as const,
+          )
+        : [],
+    [budgetType, categories],
+  );
+
+  const categoryOverspendAcceptedBindings = useMemo(
+    () =>
+      budgetType === 'tracking'
+        ? categories.map(
+            category =>
+              [
+                category.id,
+                trackingBudget.catOverspendAccepted(category.id),
+              ] as const,
+          )
+        : [],
+    [budgetType, categories],
+  );
+
   const [overspendingByCategory, setOverspendingByCategory] = useState<
     Record<string, IntegerAmount>
   >({});
   const [carryoverFlagByCategory, setCarryoverFlagByCategory] = useState<
     Record<string, boolean>
   >({});
+  const [overspendRolloverByCategory, setOverspendRolloverByCategory] =
+    useState<Record<string, boolean>>({});
+  const [acceptedByCategory, setAcceptedByCategory] = useState<
+    Record<string, IntegerAmount>
+  >({});
 
   useEffect(() => {
     setOverspendingByCategory({});
     setCarryoverFlagByCategory({});
+    setOverspendRolloverByCategory({});
+    setAcceptedByCategory({});
   }, [month]);
 
   const sheetName = monthUtils.sheetForMonth(month);
@@ -102,6 +137,68 @@ export function useOverspentCategories({
 
   useEffect(() => {
     const unbindList: (() => void)[] = [];
+    for (const [
+      categoryId,
+      rolloverBinding,
+    ] of categoryOverspendRolloverBindings) {
+      const unbind = spreadsheet.bind(sheetName, rolloverBinding, result => {
+        const isEnabled = Boolean(result.value);
+        if (isEnabled) {
+          setOverspendRolloverByCategory(prev => ({
+            ...prev,
+            [categoryId]: true,
+          }));
+        } else {
+          setOverspendRolloverByCategory(prev => {
+            if (!(categoryId in prev)) {
+              return prev;
+            }
+            const { [categoryId]: _, ...rest } = prev;
+            return rest;
+          });
+        }
+      });
+      unbindList.push(unbind);
+    }
+
+    return () => {
+      unbindList.forEach(unbind => unbind());
+    };
+  }, [categoryOverspendRolloverBindings, sheetName, spreadsheet]);
+
+  useEffect(() => {
+    const unbindList: (() => void)[] = [];
+    for (const [
+      categoryId,
+      acceptedBinding,
+    ] of categoryOverspendAcceptedBindings) {
+      const unbind = spreadsheet.bind(sheetName, acceptedBinding, result => {
+        const amount = result.value;
+        if (typeof amount === 'number' && amount < 0) {
+          setAcceptedByCategory(prev => ({
+            ...prev,
+            [categoryId]: amount,
+          }));
+        } else {
+          setAcceptedByCategory(prev => {
+            if (!(categoryId in prev)) {
+              return prev;
+            }
+            const { [categoryId]: _, ...rest } = prev;
+            return rest;
+          });
+        }
+      });
+      unbindList.push(unbind);
+    }
+
+    return () => {
+      unbindList.forEach(unbind => unbind());
+    };
+  }, [categoryOverspendAcceptedBindings, sheetName, spreadsheet]);
+
+  useEffect(() => {
+    const unbindList: (() => void)[] = [];
     for (const [categoryId, balanceBinding] of categoryBalanceBindings) {
       const unbind = spreadsheet.bind(sheetName, balanceBinding, result => {
         const balance = result.value as number;
@@ -127,9 +224,28 @@ export function useOverspentCategories({
   }, [categoryBalanceBindings, sheetName, spreadsheet]);
 
   return useMemo(() => {
-    // Ignore those that has rollover enabled.
+    // Ignore categories covered by carryover, one-month overspend rollover,
+    // or an accepted overspending threshold that has not been exceeded.
     const categoryIdsToReturn = Object.keys(overspendingByCategory).filter(
-      id => !carryoverFlagByCategory[id],
+      id => {
+        if (carryoverFlagByCategory[id]) {
+          return false;
+        }
+        if (budgetType === 'tracking') {
+          if (overspendRolloverByCategory[id]) {
+            return false;
+          }
+          const accepted = acceptedByCategory[id];
+          if (
+            typeof accepted === 'number' &&
+            accepted < 0 &&
+            overspendingByCategory[id] >= accepted
+          ) {
+            return false;
+          }
+        }
+        return true;
+      },
     );
 
     const categoriesToReturn = categories
@@ -161,10 +277,12 @@ export function useOverspentCategories({
       totalAmount,
     };
   }, [
+    acceptedByCategory,
     budgetType,
     carryoverFlagByCategory,
     categories,
     categoryGroupsById,
+    overspendRolloverByCategory,
     overspendingByCategory,
   ]);
 }
