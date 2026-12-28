@@ -21,6 +21,7 @@ export type SyncedPrefs = Partial<
     | 'budget-account-balance-accounts'
     | `tracking-overspend-rollover-${string}-${string}`
     | `tracking-overspend-accepted-${string}-${string}`
+    | `tracking-budget-transfers-${string}`
     | 'upcomingScheduledTransactionLength'
     | 'firstDayOfWeekIdx'
     | 'dateFormat'

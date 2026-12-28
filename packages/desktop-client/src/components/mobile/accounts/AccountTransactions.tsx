@@ -17,12 +17,10 @@ import type {
   TransactionEntity,
 } from '@actual-app/core/types/models';
 
-import {
-  useSyncAndDownloadMutation,
-  useUpdateAccountMutation,
-} from '#accounts';
+import { useUpdateAccountMutation } from '#accounts';
 import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
+import { sync } from '#app/appSlice';
 import { ReconcilingBanner } from '#components/mobile/accounts/ReconcilingBanner';
 import { TransactionListWithBalances } from '#components/mobile/transactions/TransactionListWithBalances';
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
@@ -156,12 +154,9 @@ function TransactionListWithPreviews({
     accountId: account?.id,
   });
 
-  const syncAndDownload = useSyncAndDownloadMutation();
-  const onRefresh = useCallback(() => {
-    if (account.id) {
-      syncAndDownload.mutate({ id: account.id });
-    }
-  }, [account.id, syncAndDownload]);
+  const onRefresh = useCallback(async () => {
+    await dispatch(sync()).unwrap();
+  }, [dispatch]);
 
   const allBalances = useMemo(
     () =>

@@ -19,6 +19,10 @@ export function TrackingBalanceMenuModal({
   onCarryover,
   onOverspendRollover,
   onAcceptOverspending,
+  onTransfer,
+  onCover,
+  onManageTransfers,
+  transferCount,
 }: TrackingBalanceMenuModalProps) {
   const { data: category } = useCategory(categoryId);
   const { items, onMenuSelect } = useBalanceMenu({
@@ -26,6 +30,10 @@ export function TrackingBalanceMenuModal({
     onCarryover,
     onOverspendRollover,
     onAcceptOverspending,
+    onTransfer,
+    onCover,
+    onManageTransfers,
+    transferCount,
   });
 
   if (!category) {
@@ -52,7 +60,13 @@ export function TrackingBalanceMenuModal({
               items={items}
               onSelect={itemName => {
                 onMenuSelect(itemName);
-                close();
+                if (
+                  itemName !== 'transfer' &&
+                  itemName !== 'cover' &&
+                  itemName !== 'manage-transfers'
+                ) {
+                  close();
+                }
               }}
             />
           </MobileSheetSection>

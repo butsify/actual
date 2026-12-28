@@ -1,11 +1,19 @@
 // @ts-strict-ignore
 
+import { v4 as uuidv4 } from 'uuid';
+
 import * as asyncStorage from '#platform/server/asyncStorage';
 import * as db from '#server/db';
 import * as sheet from '#server/sheet';
 import { batchMessages } from '#server/sync';
 import { getLocale } from '#shared/locale';
 import * as monthUtils from '#shared/months';
+import {
+  budgetTransfersPrefKey,
+  parseTrackingBudgetTransfers,
+  serializeTrackingBudgetTransfers,
+} from '#shared/tracking-transfers';
+import type { TrackingBudgetTransfer } from '#shared/tracking-transfers';
 import { integerToCurrencyWithDecimal, safeNumber } from '#shared/util';
 import type { IntegerAmount } from '#shared/util';
 import type { CategoryEntity } from '#types/models';
@@ -876,6 +884,130 @@ export async function setTrackingOverspendAccepted({
     if (normalized != null) {
       void clearPreferenceIfExists(overspendRolloverPrefKey(month, category));
     }
+  });
+}
+
+const TRANSFER_MONTH_RE = /^\d{4}-\d{2}$/;
+
+function assertTransferableExpenseCategory(id: string, role: string): void {
+  const row = db.firstSync<{ id: string }>(
+    `SELECT c.id FROM categories c
+       JOIN category_groups cg ON cg.id = c.cat_group
+      WHERE c.id = ?
+        AND c.tombstone = 0
+        AND c.is_income = 0
+        AND c.hidden = 0
+        AND cg.tombstone = 0
+        AND cg.is_income = 0
+        AND cg.hidden = 0`,
+    [id],
+  );
+  if (!row) {
+    throw new Error(
+      `Invalid ${role} category for tracking budget transfer: ${id}`,
+    );
+  }
+}
+
+export async function addTrackingBudgetTransfer({
+  month,
+  from,
+  to,
+  amount,
+}: {
+  month: string;
+  from: string;
+  to: string;
+  amount: number;
+}): Promise<{ id: string; amount: number } | null> {
+  if (!isTrackingBudget()) {
+    return null;
+  }
+  if (!TRANSFER_MONTH_RE.test(month)) {
+    throw new Error(`Invalid month for tracking budget transfer: ${month}`);
+  }
+  if (!from || !to || from === to) {
+    throw new Error(
+      'Source and target categories must be distinct non-empty IDs.',
+    );
+  }
+  if (!Number.isInteger(amount) || amount <= 0) {
+    throw new Error(
+      'Transfer amount must be a positive integer in minor units.',
+    );
+  }
+
+  assertTransferableExpenseCategory(from, 'source');
+  assertTransferableExpenseCategory(to, 'target');
+
+  const sheetName = monthUtils.sheetForMonth(month);
+  const fromBalance = await getSheetValue(sheetName, `leftover-${from}`);
+  const toBalance = await getSheetValue(sheetName, `leftover-${to}`);
+
+  if (typeof fromBalance !== 'number' || fromBalance <= 0) {
+    return null;
+  }
+  const effectiveAmount = Math.min(amount, fromBalance);
+  if (effectiveAmount <= 0) {
+    return null;
+  }
+
+  const key = budgetTransfersPrefKey(month);
+  const existingRow = db.firstSync<Pick<db.DbPreference, 'value'>>(
+    'SELECT value FROM preferences WHERE id = ?',
+    [key],
+  );
+  const existing = parseTrackingBudgetTransfers(existingRow?.value);
+  const entry: TrackingBudgetTransfer = {
+    id: uuidv4(),
+    from,
+    to,
+    amount: effectiveAmount,
+    createdAt: Date.now(),
+  };
+
+  await batchMessages(async () => {
+    void setPreference(
+      key,
+      serializeTrackingBudgetTransfers([...existing, entry]),
+    );
+    if (
+      typeof toBalance === 'number' &&
+      toBalance < 0 &&
+      toBalance + effectiveAmount >= 0
+    ) {
+      void clearPreferenceIfExists(overspendAcceptedPrefKey(month, to));
+      void clearPreferenceIfExists(overspendRolloverPrefKey(month, to));
+    }
+  });
+
+  return { id: entry.id, amount: effectiveAmount };
+}
+
+export async function removeTrackingBudgetTransfer({
+  month,
+  id,
+}: {
+  month: string;
+  id: string;
+}): Promise<void> {
+  if (!isTrackingBudget() || !id || !TRANSFER_MONTH_RE.test(month)) {
+    return;
+  }
+
+  const key = budgetTransfersPrefKey(month);
+  const existingRow = db.firstSync<Pick<db.DbPreference, 'value'>>(
+    'SELECT value FROM preferences WHERE id = ?',
+    [key],
+  );
+  const existing = parseTrackingBudgetTransfers(existingRow?.value);
+  const next = existing.filter(transfer => transfer.id !== id);
+  if (next.length === existing.length) {
+    return;
+  }
+
+  await batchMessages(async () => {
+    void setPreference(key, serializeTrackingBudgetTransfers(next));
   });
 }
 

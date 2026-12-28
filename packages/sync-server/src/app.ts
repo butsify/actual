@@ -17,7 +17,10 @@ import * as enableBankingApp from './app-enablebanking/app-enablebanking';
 import * as goCardlessApp from './app-gocardless/app-gocardless';
 import * as openidApp from './app-openid';
 import * as pluggai from './app-pluggyai/app-pluggyai';
+import * as pushApp from './app-push/app-push';
 import * as secretApp from './app-secrets';
+import * as serverBankSyncApp from './app-server-bank-sync/app-server-bank-sync';
+import { startServerBankSyncScheduler } from './app-server-bank-sync/runner';
 import * as simpleFinApp from './app-simplefin/app-simplefin';
 import * as syncApp from './app-sync';
 import { config } from './load-config';
@@ -71,6 +74,8 @@ app.use('/pluggyai', pluggai.handlers);
 app.use('/akahu', akahuApp.handlers);
 app.use('/enablebanking', enableBankingApp.handlers);
 app.use('/secret', secretApp.handlers);
+app.use('/push', pushApp.handlers);
+app.use('/server-bank-sync', serverBankSyncApp.handlers);
 
 if (config.get('corsProxy.enabled')) {
   app.use('/cors-proxy', corsApp.handlers);
@@ -233,10 +238,16 @@ export async function run() {
     sendServerStartedMessage(
       await listen(https.createServer(httpsOptions, app), port, hostname),
     );
+    if (config.get('env') !== 'test') {
+      startServerBankSyncScheduler(port, true);
+    }
   } else {
     const http = await import('node:http');
     sendServerStartedMessage(
       await listen(http.createServer(app), port, hostname),
     );
+    if (config.get('env') !== 'test') {
+      startServerBankSyncScheduler(port, false);
+    }
   }
 }

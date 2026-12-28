@@ -57,6 +57,10 @@ export default defineConfig({
           __dirname,
           'src/scripts/health-check.ts',
         ),
+        'scripts/bank-sync-worker': path.resolve(
+          __dirname,
+          'src/scripts/bank-sync-worker.ts',
+        ),
       },
       output: {
         format: 'esm',

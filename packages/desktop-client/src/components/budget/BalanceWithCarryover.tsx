@@ -279,6 +279,13 @@ export function BalanceWithCarryover({
   const isOneMonthRollover = (balanceValue: number) =>
     !isIncome && !carryoverValue && overspendRolloverValue && balanceValue < 0;
 
+  const isHandledOverspend = (balanceValue: number) =>
+    !isIncome &&
+    balanceValue < 0 &&
+    (Boolean(carryoverValue) ||
+      overspendRolloverValue ||
+      isOverspendAccepted(balanceValue));
+
   const getRingProgress = (balanceValue: number) =>
     canShowGoal
       ? getGoalRingProgress(
@@ -290,8 +297,8 @@ export function BalanceWithCarryover({
       : null;
 
   const getBalanceAmountStyle = (balanceValue: number) =>
-    isOverspendAccepted(balanceValue)
-      ? { color: theme.pageTextSubdued }
+    isHandledOverspend(balanceValue)
+      ? { color: theme.warningText }
       : makeBalanceAmountStyle(
           balanceValue,
           canShowGoal ? goalValue : null,

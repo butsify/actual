@@ -20,15 +20,18 @@ export async function createCategory(cat, sheetName, prevSheetName) {
     sheet.get().set(resolveName(sheetName, `budget-${cat.id}`), 0);
   }
 
+  sheet.get().createStatic(sheetName, `budget-transfer-${cat.id}`, 0);
+
   sheet.get().createDynamic(sheetName, `leftover-${cat.id}`, {
     initialValue: 0,
     dependencies: [
       `budget-${cat.id}`,
+      `budget-transfer-${cat.id}`,
       `sum-amount-${cat.id}`,
       `${prevSheetName}!carryover-${cat.id}`,
       `${prevSheetName}!leftover-${cat.id}`,
     ],
-    run: (budgeted, sumAmount, prevCarryover, prevLeftover) => {
+    run: (budgeted, budgetTransfer, sumAmount, prevCarryover, prevLeftover) => {
       if (cat.is_income) {
         return safeNumber(
           number(budgeted) -
@@ -39,6 +42,7 @@ export async function createCategory(cat, sheetName, prevSheetName) {
 
       return safeNumber(
         number(budgeted) +
+          number(budgetTransfer) +
           number(sumAmount) +
           (prevCarryover ? number(prevLeftover) : 0),
       );
@@ -48,14 +52,20 @@ export async function createCategory(cat, sheetName, prevSheetName) {
     initialValue: 0,
     dependencies: [
       `budget-${cat.id}`,
+      `budget-transfer-${cat.id}`,
       `sum-amount-${cat.id}`,
       `carryover-${cat.id}`,
     ],
     // TODO: Why refresh??
     refresh: true,
-    run: (budgeted, sumAmount, carryover) => {
+    run: (budgeted, budgetTransfer, sumAmount, carryover) => {
       return carryover
-        ? Math.max(0, safeNumber(number(budgeted) + number(sumAmount)))
+        ? Math.max(
+            0,
+            safeNumber(
+              number(budgeted) + number(budgetTransfer) + number(sumAmount),
+            ),
+          )
         : sumAmount;
     },
   });
@@ -84,9 +94,18 @@ export async function createCategory(cat, sheetName, prevSheetName) {
 
   sheet.get().createDynamic(sheetName, `effective-budget-${cat.id}`, {
     initialValue: 0,
-    dependencies: [`budget-${cat.id}`, `overspend-rollover-cover-${cat.id}`],
-    run: (budgeted, rolloverCover) => {
-      return safeNumber(number(budgeted) + number(rolloverCover));
+    dependencies: [
+      `budget-${cat.id}`,
+      `overspend-rollover-cover-${cat.id}`,
+      `budget-transfer-${cat.id}`,
+    ],
+    run: (budgeted, rolloverCover, budgetTransfer) => {
+      if (cat.is_income) {
+        return safeNumber(number(budgeted));
+      }
+      return safeNumber(
+        number(budgeted) + number(rolloverCover) + number(budgetTransfer),
+      );
     },
   });
 }

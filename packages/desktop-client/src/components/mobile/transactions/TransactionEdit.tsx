@@ -71,6 +71,7 @@ import {
   parseISO,
 } from 'date-fns';
 
+import { NoteClearButton } from '#components/autocomplete/NoteClearButton';
 import { NoteInsertHashButton } from '#components/autocomplete/NoteInsertHashButton';
 import { NoteTagAutocomplete } from '#components/autocomplete/NoteTagAutocomplete';
 import { MobileBackButton } from '#components/mobile/MobileBackButton';
@@ -557,7 +558,21 @@ const ChildTransactionEdit = forwardRef<
           <InputField
             ref={noteRef}
             iconStart={<SvgNotesPaper width={17} height={17} />}
-            iconEnd={<NoteInsertHashButton inputRef={noteRef} />}
+            iconEnd={
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              >
+                <NoteClearButton
+                  inputRef={noteRef}
+                  disabled={
+                    !!editingField &&
+                    editingField !== getFieldName(transaction.id, 'notes')
+                  }
+                  onClear={() => onUpdate(transaction, 'notes', '')}
+                />
+                <NoteInsertHashButton inputRef={noteRef} />
+              </View>
+            }
             placeholder={t('Add a note (optional)')}
             disabled={
               !!editingField &&
@@ -1531,7 +1546,21 @@ const TransactionEditInner = memo<TransactionEditInnerProps>(
             <InputField
               ref={noteRef}
               iconStart={<SvgNotesPaper width={17} height={17} />}
-              iconEnd={<NoteInsertHashButton inputRef={noteRef} />}
+              iconEnd={
+                <View
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                >
+                  <NoteClearButton
+                    inputRef={noteRef}
+                    disabled={
+                      !!editingField &&
+                      editingField !== getFieldName(transaction.id, 'notes')
+                    }
+                    onClear={() => onUpdateInner(transaction, 'notes', '')}
+                  />
+                  <NoteInsertHashButton inputRef={noteRef} />
+                </View>
+              }
               placeholder={t('Add a note (optional)')}
               disabled={
                 !!editingField &&

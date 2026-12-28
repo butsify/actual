@@ -29,12 +29,16 @@ import { NotesButton } from '#components/NotesButton';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
 import { Field, SheetCell } from '#components/table';
 import type { SheetCellProps } from '#components/table';
+import { useCategoriesById } from '#hooks/useCategories';
 import { useCategoryScheduleGoalTemplateIndicator } from '#hooks/useCategoryScheduleGoalTemplateIndicator';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useFormat } from '#hooks/useFormat';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSheetValue } from '#hooks/useSheetValue';
+import { useTrackingBudgetTransfers } from '#hooks/useTrackingBudgetTransfers';
 import { useUndo } from '#hooks/useUndo';
+import { pushModal } from '#modals/modalsSlice';
+import { useDispatch } from '#redux';
 import type { Binding, SheetFields } from '#spreadsheet';
 import { trackingBudget } from '#spreadsheet/bindings';
 
@@ -230,6 +234,9 @@ export const CategoryMonth = memo(function CategoryMonth({
   const showScheduleIndicator = schedule && scheduleStatus;
 
   const { t: translate } = useTranslation();
+  const dispatch = useDispatch();
+  const { data: { list: categoriesById = {} } = {} } = useCategoriesById();
+  const { getCategoryTransfers } = useTrackingBudgetTransfers(month);
   const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
   const goal = useTrackingSheetValue(trackingBudget.catGoal(category.id));
   const baseBudget =
@@ -238,14 +245,49 @@ export const CategoryMonth = memo(function CategoryMonth({
     useTrackingSheetValue(
       trackingBudget.catOverspendRolloverCover(category.id),
     ) ?? 0;
+  const budgetTransfer =
+    useTrackingSheetValue(trackingBudget.catBudgetTransfer(category.id)) ?? 0;
+  const catTransfers = category.is_income
+    ? []
+    : getCategoryTransfers(category.id);
   const hasRolloverCover = !category.is_income && rolloverCover > 0;
-  const rolloverTooltip = hasRolloverCover
-    ? translate('{{base}} + {{cover}} overspending rollover = {{total}}', {
-        base: format(baseBudget, 'financial'),
-        cover: format(rolloverCover, 'financial'),
-        total: format(baseBudget + rolloverCover, 'financial'),
-      })
-    : undefined;
+  const hasBudgetTransfer = !category.is_income && budgetTransfer !== 0;
+
+  let budgetBreakdownTooltip: string | undefined;
+  if (hasRolloverCover || hasBudgetTransfer) {
+    const lines: string[] = [
+      translate('Base: {{amount}}', {
+        amount: format(baseBudget, 'financial'),
+      }),
+    ];
+    if (hasRolloverCover) {
+      lines.push(
+        translate('+ {{cover}} overspending rollover', {
+          cover: format(rolloverCover, 'financial'),
+        }),
+      );
+    }
+    for (const transfer of catTransfers) {
+      const isIncoming = transfer.to === category.id;
+      const otherId = isIncoming ? transfer.from : transfer.to;
+      const otherName = categoriesById[otherId]?.name ?? otherId;
+      lines.push(
+        isIncoming
+          ? translate('⇄ +{{amount}} from {{name}}', {
+              amount: format(transfer.amount, 'financial'),
+              name: otherName,
+            })
+          : translate('⇄ −{{amount}} to {{name}}', {
+              amount: format(transfer.amount, 'financial'),
+              name: otherName,
+            }),
+      );
+    }
+    lines.push(
+      `= ${format(baseBudget + rolloverCover + budgetTransfer, 'financial')}`,
+    );
+    budgetBreakdownTooltip = lines.join('\n');
+  }
   // Income rows without a goal keep their plain received amount
   const showsIncomeGoal =
     category.is_income && isGoalTemplatesEnabled && goal != null;
@@ -401,7 +443,7 @@ export const CategoryMonth = memo(function CategoryMonth({
               backgroundColor: theme.budgetCurrentMonth,
             },
           }}
-          title={rolloverTooltip}
+          title={budgetBreakdownTooltip}
           valueProps={{
             binding:
               editing || category.is_income
@@ -413,7 +455,7 @@ export const CategoryMonth = memo(function CategoryMonth({
             unformatExpr: format.fromEdit,
           }}
           formatter={
-            !editing && hasRolloverCover
+            !editing && (hasRolloverCover || hasBudgetTransfer)
               ? value => (
                   <View
                     style={{
@@ -422,14 +464,38 @@ export const CategoryMonth = memo(function CategoryMonth({
                     }}
                   >
                     <Text>{format(value, 'financial')}</Text>
-                    <Text
+                    <View
                       style={{
-                        fontSize: 9,
-                        color: theme.pageTextSubdued,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
                       }}
                     >
-                      +{format(rolloverCover, 'financial')}
-                    </Text>
+                      {hasRolloverCover && (
+                        <Text
+                          style={{
+                            fontSize: 9,
+                            color: theme.pageTextSubdued,
+                          }}
+                        >
+                          +{format(rolloverCover, 'financial')}
+                        </Text>
+                      )}
+                      {hasBudgetTransfer && (
+                        <Text
+                          style={{
+                            fontSize: 9,
+                            color:
+                              budgetTransfer > 0
+                                ? theme.budgetNumberPositive
+                                : theme.warningText,
+                          }}
+                        >
+                          ⇄ {budgetTransfer > 0 ? '+' : '−'}
+                          {format(Math.abs(budgetTransfer), 'financial')}
+                        </Text>
+                      )}
+                    </View>
                   </View>
                 )
               : undefined
@@ -610,6 +676,55 @@ export const CategoryMonth = memo(function CategoryMonth({
                       : translate('Accepted overspending removed.'),
                 });
               }}
+              onTransfer={() => {
+                setBalanceMenuOpen(false);
+                dispatch(
+                  pushModal({
+                    modal: {
+                      name: 'tracking-budget-transfer',
+                      options: {
+                        month,
+                        mode: 'transfer-out',
+                        categoryId: category.id,
+                        onBudgetAction,
+                      },
+                    },
+                  }),
+                );
+              }}
+              onCover={() => {
+                setBalanceMenuOpen(false);
+                dispatch(
+                  pushModal({
+                    modal: {
+                      name: 'tracking-budget-transfer',
+                      options: {
+                        month,
+                        mode: 'cover-from',
+                        categoryId: category.id,
+                        onBudgetAction,
+                      },
+                    },
+                  }),
+                );
+              }}
+              onManageTransfers={() => {
+                setBalanceMenuOpen(false);
+                dispatch(
+                  pushModal({
+                    modal: {
+                      name: 'tracking-budget-transfer',
+                      options: {
+                        month,
+                        mode: 'manage',
+                        categoryId: category.id,
+                        onBudgetAction,
+                      },
+                    },
+                  }),
+                );
+              }}
+              transferCount={catTransfers.length}
             />
           </Popover>
         </Field>

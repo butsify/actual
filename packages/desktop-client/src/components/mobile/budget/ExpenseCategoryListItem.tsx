@@ -20,6 +20,7 @@ import { useFormat } from '#hooks/useFormat';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSheetValue } from '#hooks/useSheetValue';
 import { useSyncedPref } from '#hooks/useSyncedPref';
+import { useTrackingBudgetTransfers } from '#hooks/useTrackingBudgetTransfers';
 import { useUndo } from '#hooks/useUndo';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
@@ -153,6 +154,24 @@ function ExpenseCategoryCells({
       ? rolloverCover
       : 0;
 
+  const transferBinding: Binding<
+    'tracking-budget',
+    'budget-transfer' | 'budget'
+  > =
+    budgetType === 'tracking'
+      ? trackingBudget.catBudgetTransfer(category.id)
+      : trackingBudget.catBudgeted(category.id);
+  const rawTransfer = useSheetValue<
+    'tracking-budget',
+    'budget-transfer' | 'budget'
+  >(transferBinding);
+  const trackingBudgetTransfer =
+    budgetType === 'tracking' &&
+    !category.is_income &&
+    typeof rawTransfer === 'number'
+      ? rawTransfer
+      : 0;
+
   const spent =
     budgetType === 'tracking'
       ? trackingBudget.catSumAmount(category.id)
@@ -185,6 +204,7 @@ function ExpenseCategoryCells({
           category={category}
           month={month}
           rolloverCover={trackingRolloverCover}
+          budgetTransfer={trackingBudgetTransfer}
           onBudgetAction={onBudgetAction}
         />
       </View>
@@ -261,6 +281,9 @@ export function ExpenseCategoryListItem({
       list: {} as Record<string, CategoryEntity>,
     },
   } = useCategoriesById();
+  const { getCategoryTransfers } = useTrackingBudgetTransfers(month);
+  const catTrackingTransfers =
+    category && !category.is_income ? getCategoryTransfers(category.id) : [];
 
   const onCarryover = useCallback(
     (carryover: boolean) => {
@@ -449,6 +472,29 @@ export function ExpenseCategoryListItem({
     ],
   );
 
+  const onOpenTrackingTransfer = useCallback(
+    (transferMode: 'transfer-out' | 'cover-from' | 'manage') => {
+      if (!category) {
+        return;
+      }
+      dispatch(
+        pushModal({
+          modal: {
+            name: 'tracking-budget-transfer',
+            options: {
+              month,
+              mode: transferMode,
+              categoryId: category.id,
+              onBudgetAction,
+              rootModalName: balanceMenuModalName,
+            },
+          },
+        }),
+      );
+    },
+    [balanceMenuModalName, category, dispatch, month, onBudgetAction],
+  );
+
   const onOpenBalanceMenu = useCallback(() => {
     if (!category) {
       return;
@@ -480,6 +526,10 @@ export function ExpenseCategoryListItem({
               onCarryover,
               onOverspendRollover,
               onAcceptOverspending,
+              onTransfer: () => onOpenTrackingTransfer('transfer-out'),
+              onCover: () => onOpenTrackingTransfer('cover-from'),
+              onManageTransfers: () => onOpenTrackingTransfer('manage'),
+              transferCount: catTrackingTransfers.length,
             },
           },
         }),
@@ -493,6 +543,8 @@ export function ExpenseCategoryListItem({
     onCarryover,
     onOverspendRollover,
     onAcceptOverspending,
+    onOpenTrackingTransfer,
+    catTrackingTransfers.length,
     onTransfer,
     onCover,
     onFundGoal,

@@ -5,6 +5,12 @@ import type { Database } from '#platform/server/sqlite';
 import * as sqlite from '#platform/server/sqlite';
 import { sheetForMonth } from '#shared/months';
 import * as Platform from '#shared/platform';
+import {
+  BUDGET_TRANSFERS_PREFIX,
+  computeTransferDeltas,
+  parseBudgetTransfersPrefId,
+  parseTrackingBudgetTransfers,
+} from '#shared/tracking-transfers';
 
 import {
   isOverspendRolloverValue,
@@ -282,6 +288,24 @@ export async function loadUserBudgets(db: typeof DbModule): Promise<void> {
             `${sheetName}!overspend-accepted-${parsed.categoryId}`,
             parseAcceptedAmount(pref.value) ?? 0,
           );
+        }
+      }
+
+      const transferPrefs = await db.all<Pick<DbPreference, 'id' | 'value'>>(
+        `SELECT id, value FROM preferences WHERE id LIKE ?`,
+        [`${BUDGET_TRANSFERS_PREFIX}%`],
+      );
+      for (const pref of transferPrefs) {
+        const month = parseBudgetTransfersPrefId(pref.id);
+        if (!month) {
+          continue;
+        }
+        const sheetName = sheetForMonth(month);
+        const deltas = computeTransferDeltas(
+          parseTrackingBudgetTransfers(pref.value),
+        );
+        for (const [catId, delta] of deltas) {
+          sheet.set(`${sheetName}!budget-transfer-${catId}`, delta);
         }
       }
     }

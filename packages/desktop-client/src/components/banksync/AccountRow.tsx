@@ -17,7 +17,7 @@ type AccountRowProps = {
   account: AccountEntity;
   hovered: boolean;
   onHover: (id: AccountEntity['id'] | null) => void;
-  onAction: (account: AccountEntity, action: 'link' | 'edit') => void;
+  onAction: (account: AccountEntity, action: 'link' | 'edit' | 'sync') => void;
   locale: Locale;
 };
 
@@ -106,7 +106,18 @@ export const AccountRow = memo(
         )}
 
         {account.account_sync_source ? (
-          <Cell name="edit" plain style={{ paddingRight: spacing.sm }}>
+          <Cell
+            name="edit"
+            plain
+            style={{
+              paddingRight: spacing.sm,
+              flexDirection: 'row',
+              gap: spacing.xs,
+            }}
+          >
+            <Button onPress={() => onAction(account, 'sync')}>
+              <Trans>Sync</Trans>
+            </Button>
             <Button onPress={() => onAction(account, 'edit')}>
               <Trans>Edit</Trans>
             </Button>

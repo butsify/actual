@@ -212,6 +212,7 @@ export const trackingBudget = {
   groupBalance: trackingParametrizedField('group-leftover'),
 
   catBudgeted: trackingParametrizedField('budget'),
+  catBudgetTransfer: trackingParametrizedField('budget-transfer'),
   catEffectiveBudgeted: trackingParametrizedField('effective-budget'),
   catSumAmount: trackingParametrizedField('sum-amount'),
   catBalance: trackingParametrizedField('leftover'),

@@ -733,6 +733,22 @@ type ApplyBudgetActionPayload =
       };
     }
   | {
+      type: 'add-tracking-transfer';
+      month: string;
+      args: {
+        from: CategoryEntity['id'];
+        to: CategoryEntity['id'];
+        amount: number;
+      };
+    }
+  | {
+      type: 'remove-tracking-transfer';
+      month: string;
+      args: {
+        id: string;
+      };
+    }
+  | {
       type: 'reset-income-carryover';
       month: string;
       args?: never;
@@ -892,6 +908,22 @@ export function useBudgetActions() {
             month,
             category: args.category,
             amount: args.amount,
+          });
+          return null;
+        }
+        case 'add-tracking-transfer': {
+          await send('budget/add-tracking-transfer', {
+            month,
+            from: args.from,
+            to: args.to,
+            amount: args.amount,
+          });
+          return null;
+        }
+        case 'remove-tracking-transfer': {
+          await send('budget/remove-tracking-transfer', {
+            month,
+            id: args.id,
           });
           return null;
         }

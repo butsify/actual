@@ -16,6 +16,7 @@ import {
   Virtualizer,
 } from 'react-aria-components';
 import { Trans, useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 
 import { Button } from '@actual-app/components/button';
 import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
@@ -56,6 +57,12 @@ import { ROW_HEIGHT, TransactionListItem } from './TransactionListItem';
 
 // The floating action bar's height and bottom offset, plus a small gap.
 const NOTIFICATION_BOTTOM_INSET = 75;
+
+const savedScrollPositions = new Map<string, number>();
+
+export function _clearSavedScrollPositionsForTest() {
+  savedScrollPositions.clear();
+}
 
 type LoadingProps = {
   style?: CSSProperties;
@@ -107,6 +114,80 @@ export function TransactionList({
 }: TransactionListProps) {
   const locale = useLocale();
   const { t } = useTranslation();
+  const location = useLocation();
+  const scrollKey = `${location.pathname}${location.search}`;
+  const listBoxRef = useRef<HTMLDivElement>(null);
+  const isRestoringRef = useRef(false);
+  const restoredKeyRef = useRef<string | null>(null);
+  const loadMoreAttemptsRef = useRef(0);
+
+  useEffect(() => {
+    restoredKeyRef.current = null;
+    loadMoreAttemptsRef.current = 0;
+  }, [scrollKey]);
+
+  useEffect(() => {
+    const el = listBoxRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (!isRestoringRef.current && transactions.length > 0) {
+        savedScrollPositions.set(scrollKey, el.scrollTop);
+      }
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [scrollKey, transactions.length]);
+
+  useEffect(() => {
+    if (
+      restoredKeyRef.current === scrollKey ||
+      isLoading ||
+      transactions.length === 0
+    ) {
+      return;
+    }
+
+    const targetTop = savedScrollPositions.get(scrollKey) ?? 0;
+    if (targetTop <= 0) {
+      restoredKeyRef.current = scrollKey;
+      return;
+    }
+
+    isRestoringRef.current = true;
+    let innerRafId = 0;
+    const outerRafId = requestAnimationFrame(() => {
+      const el = listBoxRef.current;
+      if (!el) {
+        isRestoringRef.current = false;
+        return;
+      }
+
+      if (
+        el.scrollHeight - el.clientHeight < targetTop &&
+        !isLoadingMore &&
+        loadMoreAttemptsRef.current < 5
+      ) {
+        loadMoreAttemptsRef.current += 1;
+        isRestoringRef.current = false;
+        onLoadMore();
+        return;
+      }
+
+      el.scrollTop = targetTop;
+      restoredKeyRef.current = scrollKey;
+      innerRafId = requestAnimationFrame(() => {
+        isRestoringRef.current = false;
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(outerRafId);
+      cancelAnimationFrame(innerRafId);
+      isRestoringRef.current = false;
+    };
+  }, [scrollKey, isLoading, isLoadingMore, transactions.length, onLoadMore]);
   const sections = useMemo(() => {
     // Group by date. We can assume transactions is ordered
     const sections: {
@@ -177,6 +258,7 @@ export function TransactionList({
           }}
         >
           <ListBox
+            ref={listBoxRef}
             aria-label={t('Transaction list')}
             selectionMode={
               selectedTransactions.size > 0 ? 'multiple' : 'single'

@@ -38,6 +38,7 @@ type BudgetCellProps = Omit<
   category: CategoryEntity;
   month: string;
   rolloverCover?: number;
+  budgetTransfer?: number;
   onBudgetAction: (month: string, action: string, args: unknown) => void;
 };
 
@@ -46,6 +47,7 @@ export function BudgetCell({
   category,
   month,
   rolloverCover = 0,
+  budgetTransfer = 0,
   onBudgetAction,
   children,
   ...props
@@ -223,19 +225,47 @@ export function BudgetCell({
                 >
                   {format(value, type)}
                 </AutoTextSize>
-                {rolloverCover > 0 && (
-                  <Text
+                {(rolloverCover > 0 || budgetTransfer !== 0) && (
+                  <View
                     style={{
-                      ...styles.tnum,
-                      fontSize: 8,
-                      lineHeight: 1,
-                      color: theme.pageTextSubdued,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      gap: 3,
                       maxWidth: columnWidth,
-                      textAlign: 'right',
                     }}
                   >
-                    +{format(rolloverCover, 'financial')}
-                  </Text>
+                    {rolloverCover > 0 && (
+                      <Text
+                        style={{
+                          ...styles.tnum,
+                          fontSize: 8,
+                          lineHeight: 1,
+                          color: theme.pageTextSubdued,
+                          textAlign: 'right',
+                        }}
+                      >
+                        +{format(rolloverCover, 'financial')}
+                      </Text>
+                    )}
+                    {budgetTransfer !== 0 && (
+                      <Text
+                        style={{
+                          ...styles.tnum,
+                          fontSize: 8,
+                          lineHeight: 1,
+                          color:
+                            budgetTransfer > 0
+                              ? theme.budgetNumberPositive
+                              : theme.warningText,
+                          textAlign: 'right',
+                        }}
+                      >
+                        ⇄{budgetTransfer > 0 ? '+' : '−'}
+                        {format(Math.abs(budgetTransfer), 'financial')}
+                      </Text>
+                    )}
+                  </View>
                 )}
               </View>
             </PrivacyFilter>

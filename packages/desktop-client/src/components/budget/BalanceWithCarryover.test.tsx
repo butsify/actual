@@ -250,7 +250,7 @@ describe('BalanceWithCarryover goal progress ring', () => {
     });
   });
 
-  it('shows the stop-arrow indicator for one-month overspending rollover in tracking budgets', () => {
+  it('shows the stop-arrow indicator in orange for one-month overspending rollover in tracking budgets', () => {
     sheetValues = {
       'budget-groceries': 30000,
       'leftover-groceries': -42143,
@@ -263,11 +263,23 @@ describe('BalanceWithCarryover goal progress ring', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
-      color: theme.budgetNumberNegative,
+      color: theme.warningText,
     });
   });
 
-  it('mutes accepted overspending and shows a checkmark until spending goes deeper', () => {
+  it('colors permanent rollover overspending orange in tracking budgets', () => {
+    sheetValues = {
+      'budget-groceries': 30000,
+      'leftover-groceries': -42143,
+      'carryover-groceries': true,
+    };
+    renderBalance({ budgetType: 'tracking' });
+    expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
+      color: theme.warningText,
+    });
+  });
+
+  it('colors accepted overspending orange and shows a checkmark until spending goes deeper', () => {
     sheetValues = {
       'budget-groceries': 30000,
       'leftover-groceries': -42143,
@@ -278,7 +290,7 @@ describe('BalanceWithCarryover goal progress ring', () => {
       first.querySelector('[title="Overspending accepted"]'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('budget202401!leftover-groceries')).toHaveStyle({
-      color: theme.pageTextSubdued,
+      color: theme.warningText,
     });
 
     sheetValues = {

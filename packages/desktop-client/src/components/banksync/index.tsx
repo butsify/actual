@@ -7,6 +7,7 @@ import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
+import { useSyncAndDownloadMutation } from '#accounts';
 import { useAccounts } from '#hooks/useAccounts';
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
@@ -20,11 +21,13 @@ import {
   groupBankSyncAccounts,
 } from './bankSyncUtils';
 import { BuiltInProviders } from './BuiltInProviders';
+import { ServerSyncStatusCard } from './ServerSyncStatusCard';
 import { useBuiltInBankSyncProviders } from './useBuiltInBankSyncProviders';
 
 export function BankSync() {
   const { t } = useTranslation();
   const { data: accounts = [] } = useAccounts();
+  const syncAndDownload = useSyncAndDownloadMutation();
   const dispatch = useDispatch();
   const syncSourceReadable = useMemo(() => getSyncSourceReadable(t), [t]);
   const { providers, syncServerStatus, permissionWarning } =
@@ -48,8 +51,14 @@ export function BankSync() {
   );
   const hasLinkedAccounts = openAccounts.some(account => !!account.bank);
 
-  const onAction = async (account: AccountEntity, action: 'link' | 'edit') => {
+  const onAction = async (
+    account: AccountEntity,
+    action: 'link' | 'edit' | 'sync',
+  ) => {
     switch (action) {
+      case 'sync':
+        syncAndDownload.mutate({ id: account.id });
+        break;
       case 'edit':
         dispatch(
           pushModal({
@@ -89,6 +98,8 @@ export function BankSync() {
         permissionWarning={permissionWarning}
         hasHeading={false}
       />
+
+      <ServerSyncStatusCard hasLinkedAccounts={hasLinkedAccounts} />
 
       {hasLinkedAccounts && <AutomaticSyncSettings />}
 

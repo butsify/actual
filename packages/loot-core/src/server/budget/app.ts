@@ -46,6 +46,8 @@ export type BudgetHandlers = {
   'budget/set-carryover': typeof actions.setCategoryCarryover;
   'budget/set-overspend-rollover': typeof actions.setTrackingOverspendRollover;
   'budget/set-overspend-accepted': typeof actions.setTrackingOverspendAccepted;
+  'budget/add-tracking-transfer': typeof actions.addTrackingBudgetTransfer;
+  'budget/remove-tracking-transfer': typeof actions.removeTrackingBudgetTransfer;
   'budget/reset-income-carryover': typeof actions.resetIncomeCarryover;
   'get-categories': typeof getCategories;
   'get-budget-bounds': typeof getBudgetBounds;
@@ -147,6 +149,14 @@ app.method(
 app.method(
   'budget/set-overspend-accepted',
   mutator(undoable(actions.setTrackingOverspendAccepted)),
+);
+app.method(
+  'budget/add-tracking-transfer',
+  mutator(undoable(actions.addTrackingBudgetTransfer)),
+);
+app.method(
+  'budget/remove-tracking-transfer',
+  mutator(undoable(actions.removeTrackingBudgetTransfer)),
 );
 app.method(
   'budget/reset-income-carryover',
@@ -314,6 +324,7 @@ async function trackingBudgetMonth({ month }: { month: string }) {
           value(`overspend-rollover-${cat.id}`),
           value(`overspend-rollover-cover-${cat.id}`),
           value(`overspend-accepted-${cat.id}`),
+          value(`budget-transfer-${cat.id}`),
         );
       }
     }

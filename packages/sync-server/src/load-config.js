@@ -320,6 +320,68 @@ const configSchema = convict({
       env: 'ACTUAL_CORS_PROXY_ENABLED',
     },
   },
+  bankSync: {
+    doc: 'Server-side scheduled bank sync configuration.',
+
+    enabled: {
+      doc: 'Enable scheduled server-side bank sync.',
+      format: Boolean,
+      default: true,
+      env: 'ACTUAL_BANK_SYNC_ENABLED',
+    },
+    schedule: {
+      doc: 'Comma-separated HH:MM local times for scheduled bank sync.',
+      format: String,
+      default: '08:00,18:00',
+      env: 'ACTUAL_BANK_SYNC_TIMES',
+    },
+    timezone: {
+      doc: 'IANA timezone for scheduled bank sync.',
+      format: String,
+      default: process.env.TZ || 'Europe/Berlin',
+      env: 'ACTUAL_BANK_SYNC_TZ',
+    },
+    budgetIds: {
+      doc: 'Optional comma-separated file IDs or sync group IDs to sync (empty = all non-deleted synced budgets).',
+      format: String,
+      default: '',
+      env: 'ACTUAL_BANK_SYNC_BUDGET_IDS',
+    },
+    encryptionPassword: {
+      doc: 'Optional E2E encryption password for budgets synced by the server.',
+      format: String,
+      default: '',
+      env: 'ACTUAL_BANK_SYNC_ENCRYPTION_PASSWORD',
+    },
+  },
+  push: {
+    doc: 'Web Push notification configuration.',
+
+    vapidSubject: {
+      doc: 'VAPID contact subject (mailto: or https:// URL).',
+      format: String,
+      default: 'mailto:actual@butsify.de',
+      env: 'ACTUAL_PUSH_VAPID_SUBJECT',
+    },
+    vapidPublicKey: {
+      doc: 'Optional base64url VAPID public key (auto-generated in dataDir if omitted).',
+      format: String,
+      default: '',
+      env: 'ACTUAL_PUSH_VAPID_PUBLIC_KEY',
+    },
+    vapidPrivateKey: {
+      doc: 'Optional PEM or base64url VAPID private key (auto-generated in dataDir if omitted).',
+      format: String,
+      default: '',
+      env: 'ACTUAL_PUSH_VAPID_PRIVATE_KEY',
+    },
+    allowedHosts: {
+      doc: 'Optional comma-separated extra trusted push endpoint hostnames.',
+      format: String,
+      default: '',
+      env: 'ACTUAL_PUSH_ALLOWED_HOSTS',
+    },
+  },
 });
 
 let configPath = null;

@@ -25,8 +25,9 @@ import { View } from '@actual-app/components/view';
 import type { AccountEntity } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
-import { useMoveAccountMutation, useSyncAndDownloadMutation } from '#accounts';
+import { useMoveAccountMutation } from '#accounts';
 import { isAccountFailedSync } from '#accounts/syncStatus';
+import { sync } from '#app/appSlice';
 import { makeAmountFullStyle } from '#components/budget/util';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
@@ -559,10 +560,9 @@ export function AccountsPage() {
     dispatch(replaceModal({ modal: { name: 'add-account', options: {} } }));
   }, [dispatch]);
 
-  const syncAndDownload = useSyncAndDownloadMutation();
   const onSync = useCallback(async () => {
-    syncAndDownload.mutate({});
-  }, [syncAndDownload]);
+    await dispatch(sync()).unwrap();
+  }, [dispatch]);
 
   // Drill-downs (e.g. report activity) land on /accounts with filter
   // conditions in the location state; show them as filtered transactions.

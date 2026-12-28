@@ -5,6 +5,11 @@ import { resolveName } from '#server/spreadsheet/util';
 // @ts-strict-ignore
 import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
+import {
+  computeTransferDeltas,
+  parseBudgetTransfersPrefId,
+  parseTrackingBudgetTransfers,
+} from '#shared/tracking-transfers';
 import { getChangedValues } from '#shared/util';
 import type { CategoryGroupEntity } from '#types/models';
 
@@ -363,6 +368,39 @@ export function triggerBudgetChanges(oldValues, newValues) {
                   `${sheetName}!overspend-accepted-${parsed.categoryId}`,
                   parseAcceptedAmount(newValue.value) ?? 0,
                 );
+            }
+          } else {
+            const transferMonth = parseBudgetTransfersPrefId(newValue.id);
+            if (transferMonth) {
+              const sheetName = monthUtils.sheetForMonth(transferMonth);
+              const oldDeltas = computeTransferDeltas(
+                parseTrackingBudgetTransfers(oldValue?.value),
+              );
+              const newDeltas = computeTransferDeltas(
+                parseTrackingBudgetTransfers(newValue.value),
+              );
+              const affectedCatIds = new Set<string>([
+                ...oldDeltas.keys(),
+                ...newDeltas.keys(),
+              ]);
+              const prefix = `${sheetName}!budget-transfer-`;
+              for (const nodeName of sheet.get().getNodes().keys()) {
+                if (!nodeName.startsWith(prefix)) {
+                  continue;
+                }
+                const current = sheet.get().getValue(nodeName);
+                if (typeof current === 'number' && current !== 0) {
+                  affectedCatIds.add(nodeName.slice(prefix.length));
+                }
+              }
+              for (const catId of affectedCatIds) {
+                sheet
+                  .get()
+                  .set(
+                    `${sheetName}!budget-transfer-${catId}`,
+                    newDeltas.get(catId) ?? 0,
+                  );
+              }
             }
           }
         }

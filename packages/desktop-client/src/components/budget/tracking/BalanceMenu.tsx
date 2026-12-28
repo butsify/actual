@@ -14,6 +14,10 @@ export type BalanceMenuActions = {
   onCarryover: (carryover: boolean) => void;
   onOverspendRollover?: (flag: boolean) => void;
   onAcceptOverspending?: (amount: number | null) => void;
+  onTransfer?: () => void;
+  onCover?: () => void;
+  onManageTransfers?: () => void;
+  transferCount?: number;
 };
 
 export function useBalanceMenu({
@@ -21,6 +25,10 @@ export function useBalanceMenu({
   onCarryover,
   onOverspendRollover,
   onAcceptOverspending,
+  onTransfer,
+  onCover,
+  onManageTransfers,
+  transferCount = 0,
 }: BalanceMenuActions) {
   const { t } = useTranslation();
   const carryover = Boolean(
@@ -52,6 +60,15 @@ export function useBalanceMenu({
       case 'accept-overspending':
         onAcceptOverspending?.(isAccepted ? null : balance);
         break;
+      case 'transfer':
+        onTransfer?.();
+        break;
+      case 'cover':
+        onCover?.();
+        break;
+      case 'manage-transfers':
+        onManageTransfers?.();
+        break;
       default:
         throw new Error(`Unrecognized menu option: ${String(name)}`);
     }
@@ -74,6 +91,14 @@ export function useBalanceMenu({
     ];
   } else if (isOverspent) {
     items = [
+      ...(onCover
+        ? [
+            {
+              name: 'cover',
+              text: t('Cover from another category'),
+            },
+          ]
+        : []),
       {
         name: 'overspend-rollover',
         text: t('Roll over overspending to next month'),
@@ -91,11 +116,26 @@ export function useBalanceMenu({
     ];
   } else {
     items = [
+      ...(balance > 0 && onTransfer
+        ? [
+            {
+              name: 'transfer',
+              text: t('Transfer to another category'),
+            },
+          ]
+        : []),
       {
         name: 'carryover',
         text: t('Enable permanent rollover'),
       },
     ];
+  }
+
+  if (transferCount > 0 && onManageTransfers) {
+    items.push({
+      name: 'manage-transfers',
+      text: t('Budget transfers ({{count}})', { count: transferCount }),
+    });
   }
 
   return { items, onMenuSelect };
@@ -112,6 +152,10 @@ export function BalanceMenu({
   onCarryover,
   onOverspendRollover,
   onAcceptOverspending,
+  onTransfer,
+  onCover,
+  onManageTransfers,
+  transferCount,
   ...props
 }: BalanceMenuProps) {
   const { items, onMenuSelect } = useBalanceMenu({
@@ -119,6 +163,10 @@ export function BalanceMenu({
     onCarryover,
     onOverspendRollover,
     onAcceptOverspending,
+    onTransfer,
+    onCover,
+    onManageTransfers,
+    transferCount,
   });
 
   return <Menu {...props} onMenuSelect={onMenuSelect} items={items} />;

@@ -149,4 +149,61 @@ describe('tracking BalanceMenu', () => {
     expect(screen.queryByText('Accept overspending')).not.toBeInTheDocument();
     expect(screen.getByText('Enable permanent rollover')).toBeInTheDocument();
   });
+
+  it('offers transfer action when balance is positive and onTransfer is provided', async () => {
+    sheetValues = { 'leftover-food': 12500 };
+    const onTransfer = vi.fn();
+
+    render(
+      <BalanceMenu
+        categoryId="food"
+        onCarryover={vi.fn()}
+        onTransfer={onTransfer}
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Transfer to another category'));
+    expect(onTransfer).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByText('Cover from another category'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers cover action when overspent and onCover is provided', async () => {
+    sheetValues = { 'leftover-food': -5000 };
+    const onCover = vi.fn();
+
+    render(
+      <BalanceMenu
+        categoryId="food"
+        onCarryover={vi.fn()}
+        onOverspendRollover={vi.fn()}
+        onAcceptOverspending={vi.fn()}
+        onCover={onCover}
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Cover from another category'));
+    expect(onCover).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByText('Transfer to another category'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers manage transfers option when transferCount > 0', async () => {
+    sheetValues = { 'leftover-food': 0 };
+    const onManageTransfers = vi.fn();
+
+    render(
+      <BalanceMenu
+        categoryId="food"
+        onCarryover={vi.fn()}
+        onManageTransfers={onManageTransfers}
+        transferCount={2}
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Budget transfers (2)'));
+    expect(onManageTransfers).toHaveBeenCalledTimes(1);
+  });
 });

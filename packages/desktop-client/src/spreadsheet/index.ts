@@ -71,6 +71,7 @@ export type Spreadsheets = {
     'group-budget': number;
     'group-leftover': number;
     budget: number;
+    'budget-transfer': number;
     'effective-budget': number;
     'sum-amount': number;
     leftover: number;

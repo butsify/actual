@@ -406,6 +406,7 @@ export default defineConfig(async ({ mode, command }) => {
               type: 'module',
             },
             workbox: {
+              importScripts: ['/push-sw.js'],
               globPatterns: [
                 '**/*.{js,css,html,txt,wasm,sql,sqlite,ico,png,woff2,webmanifest}',
               ],
@@ -421,6 +422,8 @@ export default defineConfig(async ({ mode, command }) => {
                 /^\/kcab\/.*$/,
                 /^\/plugin-data\/.*$/,
                 /^\/enablebanking\/.*$/,
+                /^\/push\/.*$/,
+                /^\/server-bank-sync\/.*$/,
                 // Auth-proxy callbacks (Cloudflare Access, oauth2-proxy,
                 // Authentik) must reach the network to set their cookies.
                 /^\/cdn-cgi\/.*$/,

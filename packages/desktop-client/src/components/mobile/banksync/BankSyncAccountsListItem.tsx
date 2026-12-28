@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 
+import { Button } from '@actual-app/components/button';
 import { SpaceBetween } from '@actual-app/components/space-between';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -9,10 +10,11 @@ import { tsToRelativeTime } from '@actual-app/core/shared/util';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { useLocale } from '#hooks/useLocale';
+import { useSelector } from '#redux';
 
 type BankSyncAccountsListItemProps = {
   account: AccountEntity;
-  onAction: (account: AccountEntity, action: 'link' | 'edit') => void;
+  onAction: (account: AccountEntity, action: 'link' | 'edit' | 'sync') => void;
   isLinked: boolean;
 };
 
@@ -23,6 +25,9 @@ export function BankSyncAccountsListItem({
 }: BankSyncAccountsListItemProps) {
   const { t } = useTranslation();
   const locale = useLocale();
+  const isSyncing = useSelector(state =>
+    state.account.accountsSyncing.includes(account.id),
+  );
 
   const lastSyncString = isLinked
     ? tsToRelativeTime(account.last_sync, locale, {
@@ -82,20 +87,33 @@ export function BankSyncAccountsListItem({
           )}
         </SpaceBetween>
 
-        <span
-          style={{
-            borderRadius: 4,
-            padding: '5px 10px',
-            backgroundColor: theme.noticeBackground,
-            border: '1px solid ' + theme.noticeBackground,
-            color: theme.noticeTextDark,
-            fontSize: 13,
-            fontWeight: 500,
-            flexShrink: 0,
-          }}
-        >
-          {isLinked ? <Trans>Edit</Trans> : <Trans>Link account</Trans>}
-        </span>
+        <SpaceBetween gap={spacing.sm} style={{ flexShrink: 0 }}>
+          {isLinked && (
+            <div onClick={e => e.stopPropagation()}>
+              <Button
+                isDisabled={isSyncing}
+                onPress={() => onAction(account, 'sync')}
+                style={{ fontSize: 13, padding: '5px 10px' }}
+              >
+                {isSyncing ? <Trans>Syncing…</Trans> : <Trans>Sync</Trans>}
+              </Button>
+            </div>
+          )}
+          <span
+            style={{
+              borderRadius: 4,
+              padding: '5px 10px',
+              backgroundColor: theme.noticeBackground,
+              border: '1px solid ' + theme.noticeBackground,
+              color: theme.noticeTextDark,
+              fontSize: 13,
+              fontWeight: 500,
+              flexShrink: 0,
+            }}
+          >
+            {isLinked ? <Trans>Edit</Trans> : <Trans>Link account</Trans>}
+          </span>
+        </SpaceBetween>
       </SpaceBetween>
     </View>
   );

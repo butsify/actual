@@ -243,7 +243,7 @@ function MobileOverspendAcceptedIndicator({
         borderRadius: '50%',
         padding: 1,
         // oxlint-disable-next-line actual/theme-token-roles
-        backgroundColor: style?.color ?? theme.pageTextSubdued,
+        backgroundColor: style?.color ?? theme.warningText,
       }}
     >
       <SvgCheckSmall

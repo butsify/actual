@@ -7,6 +7,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
+import { useSyncAndDownloadMutation } from '#accounts';
 import { AutomaticSyncSettings } from '#components/banksync/AutomaticSyncSettings';
 import {
   getGroupedBankSyncEntries,
@@ -15,6 +16,7 @@ import {
 } from '#components/banksync/bankSyncUtils';
 import type { GroupedBankSyncAccounts } from '#components/banksync/bankSyncUtils';
 import { BuiltInProviders } from '#components/banksync/BuiltInProviders';
+import { ServerSyncStatusCard } from '#components/banksync/ServerSyncStatusCard';
 import { useBuiltInBankSyncProviders } from '#components/banksync/useBuiltInBankSyncProviders';
 import { Search } from '#components/common/Search';
 import { MobilePageHeader, Page } from '#components/Page';
@@ -32,6 +34,7 @@ export function MobileBankSyncPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { data: accounts = [] } = useAccounts();
+  const syncAndDownload = useSyncAndDownloadMutation();
   const [filter, setFilter] = useState('');
   const [providersCollapsed = true, setProvidersCollapsed] = useLocalPref(
     'mobile.bankSyncProvidersCollapsed',
@@ -75,8 +78,11 @@ export function MobileBankSyncPage() {
   }, [groupedAccounts, filter]);
 
   const onAction = useCallback(
-    (account: AccountEntity, action: 'link' | 'edit') => {
+    (account: AccountEntity, action: 'link' | 'edit' | 'sync') => {
       switch (action) {
+        case 'sync':
+          syncAndDownload.mutate({ id: account.id });
+          break;
         case 'edit':
           void navigate(`/bank-sync/account/${account.id}/edit`);
           break;
@@ -94,7 +100,7 @@ export function MobileBankSyncPage() {
           break;
       }
     },
-    [navigate, dispatch],
+    [navigate, dispatch, syncAndDownload],
   );
 
   const onSearchChange = useCallback((value: string) => {
@@ -120,11 +126,10 @@ export function MobileBankSyncPage() {
           onToggleCollapse={() => setProvidersCollapsed(!providersCollapsed)}
         />
       </View>
-      {hasLinkedAccounts && (
-        <View style={{ padding: '0 15px 15px', flexShrink: 0 }}>
-          <AutomaticSyncSettings />
-        </View>
-      )}
+      <View style={{ padding: '0 15px 15px', flexShrink: 0, gap: 12 }}>
+        <ServerSyncStatusCard hasLinkedAccounts={hasLinkedAccounts} />
+        {hasLinkedAccounts && <AutomaticSyncSettings />}
+      </View>
       {openAccounts.length > 0 && (
         <View
           style={{

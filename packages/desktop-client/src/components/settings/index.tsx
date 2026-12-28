@@ -39,6 +39,7 @@ import { ExperimentalFeatures } from './Experimental';
 import { ExportBudget } from './Export';
 import { FormatSettings } from './Format';
 import { LanguageSettings } from './LanguageSettings';
+import { PushNotificationSettings } from './PushNotificationSettings';
 import { RepairTransactions } from './RepairTransactions';
 import { ResetCache, ResetSync } from './Reset';
 import { SettingsBackButton } from './SettingsBackButton';
@@ -299,6 +300,7 @@ export function GeneralSettings() {
           <AuthSettings />
           <EncryptionSettings />
           {fileId && <ApiKeys key={`${serverURL}:${fileId}`} fileId={fileId} />}
+          <PushNotificationSettings />
         </SettingsGroup>
       )}
       <SettingsGroup title={t('Data')}>

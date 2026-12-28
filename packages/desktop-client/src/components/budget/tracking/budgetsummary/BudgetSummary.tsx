@@ -21,7 +21,10 @@ import { useTrackingBudget } from '#components/budget/tracking/TrackingBudgetCon
 import { NotesButton } from '#components/NotesButton';
 import { useLocale } from '#hooks/useLocale';
 import { SheetNameProvider } from '#hooks/useSheetName';
+import { useTrackingBudgetTransfers } from '#hooks/useTrackingBudgetTransfers';
 import { useUndo } from '#hooks/useUndo';
+import { pushModal } from '#modals/modalsSlice';
+import { useDispatch } from '#redux';
 
 import { BudgetMonthMenu } from './BudgetMonthMenu';
 import { ExpenseTotal } from './ExpenseTotal';
@@ -43,7 +46,9 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef(null);
+  const dispatch = useDispatch();
   const { showUndoNotification } = useUndo();
+  const { transfers } = useTrackingBudgetTransfers(month);
 
   function onMenuOpen() {
     setMenuOpen(true);
@@ -138,8 +143,47 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
               top: 0,
               flexDirection: 'row',
               alignItems: 'center',
+              gap: 4,
             }}
           >
+            {transfers.length > 0 && (
+              <View
+                title={t('Budget transfers ({{count}})', {
+                  count: transfers.length,
+                })}
+              >
+                <Button
+                  variant="bare"
+                  aria-label={t('Budget transfers ({{count}})', {
+                    count: transfers.length,
+                  })}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '1px 5px',
+                    borderRadius: 10,
+                    color: theme.warningText,
+                    backgroundColor: theme.warningBackground,
+                  }}
+                  onPress={() =>
+                    dispatch(
+                      pushModal({
+                        modal: {
+                          name: 'tracking-budget-transfer',
+                          options: {
+                            month,
+                            mode: 'manage',
+                            onBudgetAction,
+                          },
+                        },
+                      }),
+                    )
+                  }
+                >
+                  ⇄ {transfers.length}
+                </Button>
+              </View>
+            )}
             <View>
               <NotesButton
                 id={`budget-${month}`}

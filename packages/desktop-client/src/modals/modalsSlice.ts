@@ -532,6 +532,20 @@ export type Modal =
         onCarryover: (carryover: boolean) => void;
         onOverspendRollover?: (flag: boolean) => void;
         onAcceptOverspending?: (amount: number | null) => void;
+        onTransfer?: () => void;
+        onCover?: () => void;
+        onManageTransfers?: () => void;
+        transferCount?: number;
+      };
+    }
+  | {
+      name: 'tracking-budget-transfer';
+      options: {
+        month: string;
+        mode: 'transfer-out' | 'cover-from' | 'manage';
+        categoryId?: CategoryEntity['id'];
+        onBudgetAction: (month: string, action: string, args: unknown) => void;
+        rootModalName?: string;
       };
     }
   | {

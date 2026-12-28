@@ -62,6 +62,7 @@ import { SheetNameProvider } from '#hooks/useSheetName';
 import { useSheetValue } from '#hooks/useSheetValue';
 import { useSpreadsheet } from '#hooks/useSpreadsheet';
 import { useSyncedPref } from '#hooks/useSyncedPref';
+import { useTrackingBudgetTransfers } from '#hooks/useTrackingBudgetTransfers';
 import { useTransactions } from '#hooks/useTransactions';
 import { useUndo } from '#hooks/useUndo';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
@@ -104,6 +105,7 @@ export function BudgetPage() {
   const numberFormat = _numberFormat || 'comma-dot';
   const [hideFraction] = useSyncedPref('hideFraction');
   const dispatch = useDispatch();
+  const { transfers: monthTransfers } = useTrackingBudgetTransfers(startMonth);
   const applyBudgetAction = useBudgetActions();
   const createCategory = useCreateCategoryMutation();
   const saveCategory = useSaveCategoryMutation();
@@ -574,16 +576,52 @@ export function BudgetPage() {
               </Button>
             }
             rightContent={
-              !monthUtils.isCurrentMonth(startMonth) && (
-                <Button
-                  variant="bare"
-                  onPress={onCurrentMonth}
-                  aria-label={t('Today')}
-                  style={{ margin: 2 }}
-                >
-                  <SvgCalendar width={18} height={18} />
-                </Button>
-              )
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              >
+                {budgetType === 'tracking' && monthTransfers.length > 0 && (
+                  <Button
+                    variant="bare"
+                    aria-label={t('Budget transfers ({{count}})', {
+                      count: monthTransfers.length,
+                    })}
+                    onPress={() =>
+                      dispatch(
+                        pushModal({
+                          modal: {
+                            name: 'tracking-budget-transfer',
+                            options: {
+                              month: startMonth,
+                              mode: 'manage',
+                              onBudgetAction,
+                            },
+                          },
+                        }),
+                      )
+                    }
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: '2px 7px',
+                      borderRadius: 12,
+                      color: theme.warningText,
+                      backgroundColor: theme.warningBackground,
+                    }}
+                  >
+                    ⇄ {monthTransfers.length}
+                  </Button>
+                )}
+                {!monthUtils.isCurrentMonth(startMonth) && (
+                  <Button
+                    variant="bare"
+                    onPress={onCurrentMonth}
+                    aria-label={t('Today')}
+                    style={{ margin: 2 }}
+                  >
+                    <SvgCalendar width={18} height={18} />
+                  </Button>
+                )}
+              </View>
             }
           />
           <View style={{ backgroundColor: theme.mobilePageBackground }}>

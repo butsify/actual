@@ -8,11 +8,25 @@ import { getServer, isValidBaseURL } from '#server/server-config';
 import type { OpenIdConfig } from '#types/models';
 
 import { createApiKey, listApiKeys, revokeApiKey } from './api-keys';
+import {
+  getPushConfig,
+  getServerBankSyncStatus,
+  runServerBankSync,
+  sendTestPush,
+  subscribePush,
+  unsubscribePush,
+} from './push';
 
 export type AuthHandlers = {
   'api-keys-list': typeof listApiKeys;
   'api-keys-create': typeof createApiKey;
   'api-keys-revoke': typeof revokeApiKey;
+  'push-config': typeof getPushConfig;
+  'push-subscribe': typeof subscribePush;
+  'push-unsubscribe': typeof unsubscribePush;
+  'push-test': typeof sendTestPush;
+  'server-bank-sync-status': typeof getServerBankSyncStatus;
+  'server-bank-sync-run': typeof runServerBankSync;
   'get-did-bootstrap': typeof didBootstrap;
   'subscribe-needs-bootstrap': typeof needsBootstrap;
   'subscribe-bootstrap': typeof bootstrap;
@@ -31,6 +45,12 @@ export const app = createApp<AuthHandlers>();
 app.method('api-keys-list', listApiKeys);
 app.method('api-keys-create', createApiKey);
 app.method('api-keys-revoke', revokeApiKey);
+app.method('push-config', getPushConfig);
+app.method('push-subscribe', subscribePush);
+app.method('push-unsubscribe', unsubscribePush);
+app.method('push-test', sendTestPush);
+app.method('server-bank-sync-status', getServerBankSyncStatus);
+app.method('server-bank-sync-run', runServerBankSync);
 app.method('get-did-bootstrap', didBootstrap);
 app.method('subscribe-needs-bootstrap', needsBootstrap);
 app.method('subscribe-bootstrap', bootstrap);
