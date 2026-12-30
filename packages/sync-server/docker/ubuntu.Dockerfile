@@ -25,6 +25,11 @@ RUN find node_modules/@actual-app -maxdepth 2 -type d \
     \( -name src -o -name e2e -o -name __tests__ -o -name __mocks__ -o -name tests -o -name test -o -name build-stats \) \
     -exec rm -rf {} +
 
+# Bundle pre-built @actual-app/api for the server-side bank sync worker.
+RUN mkdir -p node_modules/@actual-app/api \
+    && cp packages/api/package.json node_modules/@actual-app/api/package.json \
+    && cp -r packages/api/dist node_modules/@actual-app/api/dist
+
 FROM node:24.22.1-bookworm-slim AS prod
 
 # Minimal runtime dependencies

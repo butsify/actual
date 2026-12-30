@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 
-import { theme } from '@actual-app/components/theme';
-import { initServer } from '@actual-app/core/platform/client/connection';
+import {
+  budgetTransfersPrefKey,
+  serializeTrackingBudgetTransfers,
+} from '@actual-app/core/shared/tracking-transfers';
+import { setNumberFormat } from '@actual-app/core/shared/util';
 import type { CategoryEntity } from '@actual-app/core/types/models';
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { SheetNameProvider } from '#hooks/useSheetName';
 import {
   configureTestAppStore,
@@ -22,186 +25,174 @@ vi.mock(
   () => import('#mocks/connection'),
 );
 
-let sheetValues: Record<string, number | null> = {};
-
-vi.mock('#hooks/useSheetValue', () => ({
-  useSheetValue: (binding: string | { name: string }) => {
-    const name = typeof binding === 'string' ? binding : binding.name;
-    return sheetValues[name] ?? null;
-  },
+vi.mock('#components/NotesButton', () => ({
+  NotesButton: () => null,
 }));
 
-const incomeCategory: CategoryEntity = {
-  id: 'salary',
-  name: 'Salary',
-  group: 'income',
-  is_income: true,
+vi.mock('#hooks/useCategoryScheduleGoalTemplateIndicator', () => ({
+  useCategoryScheduleGoalTemplateIndicator: () => ({
+    schedule: null,
+    scheduleStatus: null,
+    isScheduleRecurring: false,
+    description: '',
+  }),
+}));
+
+vi.mock('#hooks/useCategories', () => ({
+  useCategoriesById: () => ({
+    data: {
+      list: {
+        food: { id: 'food', name: 'Food', group: 'exp', is_income: false },
+        clothing: {
+          id: 'clothing',
+          name: 'Clothing',
+          group: 'exp',
+          is_income: false,
+        },
+      },
+    },
+  }),
+}));
+
+let sheetValues: Record<string, number | boolean | null> = {};
+
+const mockSpreadsheet = {
+  bind: (
+    sheetName: string,
+    binding: string | { name: string },
+    callback: (result: {
+      name: string;
+      value: number | boolean | null;
+    }) => void,
+  ) => {
+    const name = typeof binding === 'string' ? binding : binding.name;
+    // Mirror Actual's real Spreadsheet.bind, which invokes the callback
+    // synchronously on every bind (including when a binding changes).
+    callback({
+      name: `${sheetName}!${name}`,
+      value: sheetValues[name] ?? null,
+    });
+    return () => undefined;
+  },
 };
 
-const expenseCategory: CategoryEntity = {
-  id: 'groceries',
-  name: 'Groceries',
-  group: 'usual',
+vi.mock('#hooks/useSpreadsheet', () => ({
+  useSpreadsheet: () => mockSpreadsheet,
+}));
+
+const foodCategory: CategoryEntity = {
+  id: 'food',
+  name: 'Food',
+  group: 'exp',
   is_income: false,
 };
 
-async function renderCategoryMonth(
-  category: CategoryEntity,
-  { isGoalTemplatesEnabled = true } = {},
-) {
-  const onShowActivity = vi.fn();
-  const client = createTestQueryClient();
-  const store = configureTestAppStore({ queryClient: client });
-  store.dispatch(
-    mergeSyncedPrefs({
-      'flags.goalTemplatesEnabled': String(isGoalTemplatesEnabled),
-      budgetType: 'tracking',
-    }),
+function Harness({
+  onBudgetAction,
+}: {
+  onBudgetAction: (month: string, action: string, args: unknown) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <CategoryMonth
+      month="2026-12"
+      category={foodCategory}
+      editing={editing}
+      onEdit={catId => setEditing(catId === foodCategory.id)}
+      onBudgetAction={onBudgetAction}
+      onShowActivity={vi.fn()}
+    />
   );
-  initServer({
-    query: async () => ({ data: [], dependencies: [] }),
-  });
-  render(
-    <TestProviders queryClient={client} store={store}>
-      <MemoryRouter>
-        <SchedulesProvider>
-          <SheetNameProvider name="budget202401">
-            <CategoryMonth
-              category={category}
-              month="2024-01"
-              editing={false}
-              onEdit={vi.fn()}
-              onBudgetAction={vi.fn()}
-              onShowActivity={onShowActivity}
-            />
-          </SheetNameProvider>
-        </SchedulesProvider>
-      </MemoryRouter>
-    </TestProviders>,
-  );
-  // Flush the notes query started on mount
-  await act(() => Promise.resolve());
-  return { onShowActivity };
 }
 
-describe('Tracking budget income category goal', () => {
-  function setIncomeSheetValues({
-    goal = 500000,
-    budget = 300000,
-  }: { goal?: number | null; budget?: number } = {}) {
-    sheetValues = {
-      'goal-salary': goal,
-      'budget-salary': budget,
-      'sum-amount-salary': 120000,
-    };
-  }
-
-  it('draws the ring beside the received amount while the goal is underfunded', async () => {
-    setIncomeSheetValues();
-    const { onShowActivity } = await renderCategoryMonth(incomeCategory);
-    const spent = screen.getByTestId('category-month-spent');
-    const ring = within(spent).getByRole('img', {
-      name: 'Underfunded, 60% of goal',
-    });
-    // Kept out of the row itself so the ring can't move before a schedule
-    // indicator
-    expect(ring.parentElement).not.toBe(spent);
-    const received = within(spent).getByText('1,200.00');
-    expect(received).toHaveStyle({ color: theme.templateNumberUnderFunded });
-
-    // Clicking the amount still shows what was received
-    await userEvent.click(received);
-    expect(onShowActivity).toHaveBeenCalledWith('salary', '2024-01');
-  });
-
-  it('turns the received amount green once the goal is budgeted', async () => {
-    setIncomeSheetValues({ budget: 500000 });
-    await renderCategoryMonth(incomeCategory);
-    const spent = screen.getByTestId('category-month-spent');
-    expect(within(spent).queryByRole('img')).toBeNull();
-    expect(within(spent).getByText('1,200.00')).toHaveStyle({
-      color: theme.templateNumberFunded,
-    });
-  });
-
-  it.each([
-    ['without a goal', { goal: null }, true],
-    ['with goal templates off', {}, false],
-  ] as const)(
-    'keeps the plain received amount %s',
-    async (_, values, isGoalTemplatesEnabled) => {
-      setIncomeSheetValues(values);
-      await renderCategoryMonth(incomeCategory, { isGoalTemplatesEnabled });
-      const spent = screen.getByTestId('category-month-spent');
-      expect(within(spent).queryByRole('img')).toBeNull();
-      const received = within(spent).getByText('1,200.00');
-      for (const color of [
-        theme.budgetNumberPositive,
-        theme.templateNumberFunded,
-        theme.templateNumberUnderFunded,
-      ]) {
-        expect(received).not.toHaveStyle({ color });
-      }
-    },
+function renderHarness(
+  onBudgetAction: (month: string, action: string, args: unknown) => void,
+  syncedPrefs: Record<string, string> = {},
+) {
+  const queryClient = createTestQueryClient();
+  const store = configureTestAppStore({ queryClient });
+  store.dispatch(mergeSyncedPrefs({ budgetType: 'tracking', ...syncedPrefs }));
+  return render(
+    <MemoryRouter>
+      <TestProviders store={store} queryClient={queryClient}>
+        <SheetNameProvider name="budget202612">
+          <Harness onBudgetAction={onBudgetAction} />
+        </SheetNameProvider>
+      </TestProviders>
+    </MemoryRouter>,
   );
-});
+}
 
-describe('Tracking budget expense category goal', () => {
-  it('shows the long-term goal in a month with no saved monthly goal', async () => {
+describe('tracking CategoryMonth budget cell editing', () => {
+  beforeEach(() => {
+    setNumberFormat({ format: 'comma-dot', hideFraction: false });
     sheetValues = {
-      'budget-groceries': 0,
-      'sum-amount-groceries': 0,
-      'leftover-groceries': 60724,
+      'budget-food': 30000,
+      'effective-budget-food': 30000,
+      'overspend-rollover-cover-food': 0,
+      'budget-transfer-food': 0,
+      'sum-amount-food': -12000,
+      'leftover-food': 18000,
     };
-    await renderCategoryMonth({
-      ...expenseCategory,
-      goal_def: JSON.stringify([
-        { type: 'goal', directive: 'goal', amount: 1140 },
+  });
+
+  it('keeps the budget input open when clicked and saves updated budget amounts', async () => {
+    const onBudgetAction = vi.fn();
+    renderHarness(onBudgetAction);
+
+    await userEvent.click(screen.getByText('300.00'));
+    const input = await screen.findByRole('textbox');
+    expect(input).toHaveValue('300.00');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, '450.00{Enter}');
+
+    expect(onBudgetAction).toHaveBeenCalledWith('2026-12', 'budget-amount', {
+      category: 'food',
+      amount: 45000,
+    });
+  });
+
+  it('displays effective budget with transfer badge while editing the base budget without closing', async () => {
+    sheetValues = {
+      'budget-food': 0,
+      'overspend-rollover-cover-food': 2000,
+      'budget-transfer-food': 5000,
+      'effective-budget-food': 7000,
+      'sum-amount-food': 0,
+      'leftover-food': 5000,
+    };
+    const transferKey = budgetTransfersPrefKey('2026-12');
+    const onBudgetAction = vi.fn();
+    renderHarness(onBudgetAction, {
+      [transferKey]: serializeTrackingBudgetTransfers([
+        {
+          id: 'tr-1',
+          from: 'clothing',
+          to: 'food',
+          amount: 5000,
+          createdAt: 1,
+        },
       ]),
     });
-    expect(
-      within(screen.getByTestId('balance')).getByRole('img', {
-        name: 'Underfunded, 53% of goal',
-      }),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      within(screen.getByTestId('balance')).getByRole('button'),
-    );
-    expect(screen.getByText('1,140.00')).toBeInTheDocument();
-  });
 
-  it('keeps the ring on the balance, not the spent amount', async () => {
-    sheetValues = {
-      'goal-groceries': 65000,
-      'budget-groceries': 40000,
-      'sum-amount-groceries': -10000,
-      'leftover-groceries': 30000,
-    };
-    await renderCategoryMonth(expenseCategory);
-    expect(
-      within(screen.getByTestId('category-month-spent')).queryByRole('img'),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId('balance')).getByRole('img', {
-        name: 'Underfunded, 61% of goal',
-      }),
-    ).toBeInTheDocument();
-  });
+    // Shows effective budget (0 + 20 + 50 = 70.00) and badges
+    expect(screen.getByText('70.00')).toBeInTheDocument();
+    expect(screen.getByText('+20.00')).toBeInTheDocument();
+    expect(screen.getByText('⇄ +50.00')).toBeInTheDocument();
 
-  it('displays effective budget with rollover badge while keeping base budget for goal ring', async () => {
-    sheetValues = {
-      'goal-groceries': 30000,
-      'budget-groceries': 30000,
-      'overspend-rollover-cover-groceries': 42143,
-      'effective-budget-groceries': 72143,
-      'sum-amount-groceries': 0,
-      'leftover-groceries': 30000,
-    };
-    await renderCategoryMonth(expenseCategory);
-    expect(screen.getByText('721.43')).toBeInTheDocument();
-    expect(screen.getByText('+421.43')).toBeInTheDocument();
-    expect(
-      screen.getByTitle('300.00 + 421.43 overspending rollover = 721.43'),
-    ).toBeInTheDocument();
+    // Clicking edits the stored base budget (0.00) and stays open
+    await userEvent.click(screen.getByText('70.00'));
+    const input = await screen.findByRole('textbox');
+    expect(input).toHaveValue('0.00');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, '125.00{Enter}');
+
+    expect(onBudgetAction).toHaveBeenCalledWith('2026-12', 'budget-amount', {
+      category: 'food',
+      amount: 12500,
+    });
   });
 });

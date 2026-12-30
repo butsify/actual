@@ -1,5 +1,10 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
+import { resolveWorkerPath } from './runner';
 import {
   formatExpenseNotification,
   getDueScheduleSlot,
@@ -47,5 +52,33 @@ describe('server bank sync scheduler', () => {
     expect(formatExpenseNotification(3, 8450, 'EUR')).toMatch(
       /^Es gibt 3 neue Transaktionen in Höhe von 84,50\s€$/,
     );
+  });
+
+  it('resolves worker script in both flattened and nested build layouts', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'actual-worker-'));
+    try {
+      const flatPath = path.join(tmpRoot, 'scripts', 'bank-sync-worker.js');
+      const nestedPath = path.join(
+        tmpRoot,
+        'build',
+        'scripts',
+        'bank-sync-worker.js',
+      );
+
+      // Falls back to flattened path when neither exists
+      expect(resolveWorkerPath(tmpRoot)).toBe(flatPath);
+
+      // Nested layout (sync-server.Dockerfile / local dev)
+      fs.mkdirSync(path.dirname(nestedPath), { recursive: true });
+      fs.writeFileSync(nestedPath, '// nested');
+      expect(resolveWorkerPath(tmpRoot)).toBe(nestedPath);
+
+      // Flattened layout (ubuntu.Dockerfile) takes precedence
+      fs.mkdirSync(path.dirname(flatPath), { recursive: true });
+      fs.writeFileSync(flatPath, '// flat');
+      expect(resolveWorkerPath(tmpRoot)).toBe(flatPath);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

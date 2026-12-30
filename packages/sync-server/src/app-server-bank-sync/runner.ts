@@ -98,14 +98,21 @@ function getConfiguredBudgetIds(): Set<string> {
   );
 }
 
-function resolveWorkerPath(): string {
-  const candidate = path.resolve(
-    config.get('projectRoot'),
-    'build',
-    'scripts',
-    'bank-sync-worker.js',
-  );
-  return candidate;
+export function resolveWorkerPath(
+  projectRoot: string = config.get('projectRoot'),
+): string {
+  const candidates = [
+    // Flattened layout used by packages/sync-server/docker/ubuntu.Dockerfile
+    path.resolve(projectRoot, 'scripts', 'bank-sync-worker.js'),
+    // Nested layout used by sync-server.Dockerfile and local builds
+    path.resolve(projectRoot, 'build', 'scripts', 'bank-sync-worker.js'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0];
 }
 
 function getSessionUserId(preferredOwnerId: string | null): string | null {

@@ -45,8 +45,10 @@ jobs:
           cache: 'false'
           download-translations: 'false'
 
-      - name: Build server
-        run: yarn build:server
+      - name: Build server and API
+        run: |
+          yarn build:server
+          yarn build:api
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
@@ -69,6 +71,7 @@ jobs:
         run: |
           docker run --detach --name actual-server actual-server-testing
           until docker exec actual-server node scripts/health-check.js; do sleep 1; done
+          docker exec actual-server node -e "const fs = require('node:fs'); if (!fs.existsSync('/app/scripts/bank-sync-worker.js')) throw new Error('Missing /app/scripts/bank-sync-worker.js'); const api = require('@actual-app/api'); if (typeof api.runBankSync !== 'function') throw new Error('Missing @actual-app/api.runBankSync');"
 
       - name: Build and push image
         uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0

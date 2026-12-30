@@ -252,6 +252,9 @@ export const CategoryMonth = memo(function CategoryMonth({
     : getCategoryTransfers(category.id);
   const hasRolloverCover = !category.is_income && rolloverCover > 0;
   const hasBudgetTransfer = !category.is_income && budgetTransfer !== 0;
+  const effectiveBudget = category.is_income
+    ? baseBudget
+    : baseBudget + rolloverCover + budgetTransfer;
 
   let budgetBreakdownTooltip: string | undefined;
   if (hasRolloverCover || hasBudgetTransfer) {
@@ -445,25 +448,27 @@ export const CategoryMonth = memo(function CategoryMonth({
           }}
           title={budgetBreakdownTooltip}
           valueProps={{
-            binding:
-              editing || category.is_income
-                ? trackingBudget.catBudgeted(category.id)
-                : trackingBudget.catEffectiveBudgeted(category.id),
+            binding: trackingBudget.catBudgeted(category.id),
             type: 'financial',
-            getValueStyle: makeAmountGrey,
+            getValueStyle: value =>
+              makeAmountGrey(
+                !editing && (hasRolloverCover || hasBudgetTransfer)
+                  ? effectiveBudget
+                  : value,
+              ),
             formatExpr: format.forEdit,
             unformatExpr: format.fromEdit,
           }}
           formatter={
             !editing && (hasRolloverCover || hasBudgetTransfer)
-              ? value => (
+              ? () => (
                   <View
                     style={{
                       alignItems: 'flex-end',
                       lineHeight: 1.15,
                     }}
                   >
-                    <Text>{format(value, 'financial')}</Text>
+                    <Text>{format(effectiveBudget, 'financial')}</Text>
                     <View
                       style={{
                         flexDirection: 'row',
