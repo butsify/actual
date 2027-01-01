@@ -30,6 +30,14 @@ For expense categories in tracking budgets (desktop and mobile), the balance men
 
 Both markers are stored in Actual's existing CRDT `preferences` table (`tracking-overspend-rollover-<month>-<categoryId>` and `tracking-overspend-accepted-<month>-<categoryId>`) with no database schema changes.
 
+## Rollover-adjusted tracking savings
+
+Past and current tracking budget summaries compute `adjusted-saved = real-saved + total-rollover-in - total-rollover-out` across all visible expense categories, accounting for both permanent rollover (`→`) and one-month overspending rollover (`→|`). Because `rollover-in(M+1) === rollover-out(M)` for every category, monthly savings telescope exactly to bank cashflow across consecutive months with zero loss.
+
+- **Past months** display `adjusted-saved` as the headline `Saved:` / `Overspent:` value (desktop and mobile).
+- **Current month (Variante A)** keeps `Projected savings:` (`total-saved`) as the headline value and displays the live `adjusted-saved` figure directly underneath.
+- **Transparency**: Desktop tooltips and the mobile Budget Summary modal break down `Bank cashflow`, `From previous month`, `To next month`, `Actual (adjusted)`, and `Difference`.
+
 ## Tracking budget transfers (Umschichtungen)
 
 Tracking budgets support explicit monthly budget transfers between visible expense categories (desktop and mobile):

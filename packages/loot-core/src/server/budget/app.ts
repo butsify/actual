@@ -296,6 +296,9 @@ async function trackingBudgetMonth({ month }: { month: string }) {
     value('total-income'),
     value('total-spent'),
     value('real-saved'),
+    value('total-rollover-in'),
+    value('total-rollover-out'),
+    value('adjusted-saved'),
     value('total-leftover'),
   ];
 

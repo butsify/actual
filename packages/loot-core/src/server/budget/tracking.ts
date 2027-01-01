@@ -108,6 +108,54 @@ export async function createCategory(cat, sheetName, prevSheetName) {
       );
     },
   });
+
+  // Fork extension: track rollover amounts entering from M-1 and leaving to M+1
+  // so adjusted-saved aligns monthly savings with both permanent rollover (→)
+  // and one-month overspending rollover (→|). By construction,
+  // rollover-in(M+1) === rollover-out(M) for every category.
+  sheet.get().createDynamic(sheetName, `rollover-in-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [
+      `${prevSheetName}!carryover-${cat.id}`,
+      `${prevSheetName}!overspend-rollover-${cat.id}`,
+      `${prevSheetName}!leftover-${cat.id}`,
+    ],
+    run: (prevCarryover, prevOverspendRollover, prevLeftover) => {
+      if (cat.is_income) {
+        return 0;
+      }
+      const leftoverVal = number(prevLeftover);
+      if (prevCarryover) {
+        return safeNumber(leftoverVal);
+      }
+      if (prevOverspendRollover && leftoverVal < 0) {
+        return safeNumber(leftoverVal);
+      }
+      return 0;
+    },
+  });
+
+  sheet.get().createDynamic(sheetName, `rollover-out-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [
+      `carryover-${cat.id}`,
+      `overspend-rollover-${cat.id}`,
+      `leftover-${cat.id}`,
+    ],
+    run: (carryover, overspendRollover, leftover) => {
+      if (cat.is_income) {
+        return 0;
+      }
+      const leftoverVal = number(leftover);
+      if (carryover) {
+        return safeNumber(leftoverVal);
+      }
+      if (overspendRollover && leftoverVal < 0) {
+        return safeNumber(leftoverVal);
+      }
+      return 0;
+    },
+  });
 }
 
 export function createCategoryGroup(group, sheetName) {
@@ -131,6 +179,20 @@ export function createCategoryGroup(group, sheetName) {
     dependencies: group.categories
       .filter(cat => !cat.hidden)
       .map(cat => `leftover-${cat.id}`),
+    run: sumAmounts,
+  });
+  sheet.get().createDynamic(sheetName, 'group-rollover-in-' + group.id, {
+    initialValue: 0,
+    dependencies: group.categories
+      .filter(cat => !cat.hidden)
+      .map(cat => `rollover-in-${cat.id}`),
+    run: sumAmounts,
+  });
+  sheet.get().createDynamic(sheetName, 'group-rollover-out-' + group.id, {
+    initialValue: 0,
+    dependencies: group.categories
+      .filter(cat => !cat.hidden)
+      .map(cat => `rollover-out-${cat.id}`),
     run: sumAmounts,
   });
 }
@@ -187,6 +249,28 @@ export function createSummary(groups, sheetName) {
       return safeNumber(income - -spent);
     },
   });
+
+  sheet.get().createDynamic(sheetName, 'total-rollover-in', {
+    initialValue: 0,
+    dependencies: expenseGroups.map(g => `group-rollover-in-${g.id}`),
+    run: sumAmounts,
+  });
+
+  sheet.get().createDynamic(sheetName, 'total-rollover-out', {
+    initialValue: 0,
+    dependencies: expenseGroups.map(g => `group-rollover-out-${g.id}`),
+    run: sumAmounts,
+  });
+
+  sheet.get().createDynamic(sheetName, 'adjusted-saved', {
+    initialValue: 0,
+    dependencies: ['real-saved', 'total-rollover-in', 'total-rollover-out'],
+    run: (realSaved, rolloverIn, rolloverOut) => {
+      return safeNumber(
+        number(realSaved) + number(rolloverIn) - number(rolloverOut),
+      );
+    },
+  });
 }
 
 export function handleCategoryChange(months, oldValue, newValue) {
@@ -206,6 +290,16 @@ export function handleCategoryChange(months, oldValue, newValue) {
       .addDependencies(sheetName, `group-leftover-${groupId}`, [
         `leftover-${catId}`,
       ]);
+    sheet
+      .get()
+      .addDependencies(sheetName, `group-rollover-in-${groupId}`, [
+        `rollover-in-${catId}`,
+      ]);
+    sheet
+      .get()
+      .addDependencies(sheetName, `group-rollover-out-${groupId}`, [
+        `rollover-out-${catId}`,
+      ]);
   }
 
   function removeDeps(sheetName, groupId, catId) {
@@ -223,6 +317,16 @@ export function handleCategoryChange(months, oldValue, newValue) {
       .get()
       .removeDependencies(sheetName, `group-leftover-${groupId}`, [
         `leftover-${catId}`,
+      ]);
+    sheet
+      .get()
+      .removeDependencies(sheetName, `group-rollover-in-${groupId}`, [
+        `rollover-in-${catId}`,
+      ]);
+    sheet
+      .get()
+      .removeDependencies(sheetName, `group-rollover-out-${groupId}`, [
+        `rollover-out-${catId}`,
       ]);
   }
 
@@ -292,6 +396,16 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
       .addDependencies(sheetName, 'total-leftover', [
         `group-leftover-${groupId}`,
       ]);
+    sheet
+      .get()
+      .addDependencies(sheetName, 'total-rollover-in', [
+        `group-rollover-in-${groupId}`,
+      ]);
+    sheet
+      .get()
+      .addDependencies(sheetName, 'total-rollover-out', [
+        `group-rollover-out-${groupId}`,
+      ]);
   }
 
   function removeDeps(sheetName, groupId) {
@@ -309,6 +423,16 @@ export function handleCategoryGroupChange(months, oldValue, newValue) {
       .get()
       .removeDependencies(sheetName, 'total-leftover', [
         `group-leftover-${groupId}`,
+      ]);
+    sheet
+      .get()
+      .removeDependencies(sheetName, 'total-rollover-in', [
+        `group-rollover-in-${groupId}`,
+      ]);
+    sheet
+      .get()
+      .removeDependencies(sheetName, 'total-rollover-out', [
+        `group-rollover-out-${groupId}`,
       ]);
   }
 

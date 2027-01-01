@@ -142,17 +142,28 @@ function ToBudget({ toBudget, onPress, show3Columns }: ToBudgetProps) {
 
 type SavedProps = {
   projected: boolean;
+  isCurrentMonth: boolean;
   onPress: () => void;
   show3Columns: boolean;
 };
 
-function Saved({ projected, onPress, show3Columns }: SavedProps) {
+function Saved({
+  projected,
+  isCurrentMonth,
+  onPress,
+  show3Columns,
+}: SavedProps) {
   const { t } = useTranslation();
   const binding = projected
     ? trackingBudget.totalBudgetedSaved
-    : trackingBudget.totalSaved;
+    : trackingBudget.totalAdjustedSaved;
 
   const saved = useSheetValue<'tracking-budget', typeof binding>(binding) || 0;
+  const adjustedSavedRaw = useSheetValue<'tracking-budget', 'adjusted-saved'>(
+    trackingBudget.totalAdjustedSaved,
+  );
+  const adjustedSaved =
+    typeof adjustedSavedRaw === 'number' ? adjustedSavedRaw : saved;
   const format = useFormat();
   const isNegative = saved < 0;
   const sidebarColumnWidth = getColumnWidth({ show3Columns, isSidebar: true });
@@ -224,6 +235,31 @@ function Saved({ projected, onPress, show3Columns }: SavedProps) {
               </View>
             )}
           </CellValue>
+          {projected && isCurrentMonth && (
+            <PrivacyFilter>
+              <AutoTextSize
+                key={adjustedSaved}
+                as={Text}
+                minFontSizePx={6}
+                maxFontSizePx={10}
+                mode="oneline"
+                style={{
+                  ...styles.tnum,
+                  textAlign: 'left',
+                  fontSize: 10,
+                  fontWeight: '600',
+                  color:
+                    adjustedSaved < 0
+                      ? theme.errorTextDark
+                      : theme.budgetNumberPositive,
+                }}
+              >
+                {t('Actual: {{amount}}', {
+                  amount: format(adjustedSaved, 'financial-with-sign'),
+                })}
+              </AutoTextSize>
+            </PrivacyFilter>
+          )}
         </View>
         <SvgCheveronRight
           style={{
@@ -465,6 +501,7 @@ function BudgetTableHeader({
         {budgetType === 'tracking' ? (
           <Saved
             projected={month >= monthUtils.currentMonth()}
+            isCurrentMonth={month === monthUtils.currentMonth()}
             onPress={onShowBudgetSummary}
             show3Columns={show3Columns}
           />

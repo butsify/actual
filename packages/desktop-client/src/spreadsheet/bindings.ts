@@ -203,6 +203,9 @@ export const trackingBudget = {
   totalIncome: 'total-income',
   totalSpent: 'total-spent',
   totalSaved: 'real-saved',
+  totalRolloverIn: 'total-rollover-in',
+  totalRolloverOut: 'total-rollover-out',
+  totalAdjustedSaved: 'adjusted-saved',
 
   totalLeftover: 'total-leftover',
   groupSumAmount: trackingParametrizedField('group-sum-amount'),

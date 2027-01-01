@@ -315,11 +315,15 @@ export function BudgetSummary({ month }: BudgetSummaryProps) {
               borderTop: '1px solid ' + theme.tableBorder,
             }}
           >
-            <Saved projected={month >= currentMonth} />
+            <Saved
+              projected={month >= currentMonth}
+              isCurrentMonth={month === currentMonth}
+            />
           </View>
         ) : (
           <Saved
             projected={month >= currentMonth}
+            isCurrentMonth={month === currentMonth}
             style={{ marginTop: 13, marginBottom: 20 }}
           />
         )}

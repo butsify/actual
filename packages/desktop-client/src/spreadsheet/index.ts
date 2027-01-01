@@ -66,6 +66,9 @@ export type Spreadsheets = {
     'total-income': number;
     'total-spent': number;
     'real-saved': number;
+    'total-rollover-in': number;
+    'total-rollover-out': number;
+    'adjusted-saved': number;
     'total-leftover': number;
     'group-sum-amount': number;
     'group-budget': number;
