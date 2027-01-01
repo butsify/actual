@@ -257,7 +257,7 @@ export const CategoryMonth = memo(function CategoryMonth({
   const hasCarryoverIn = !category.is_income && carryoverIn !== 0;
   const effectiveBudget = category.is_income
     ? baseBudget
-    : baseBudget + rolloverCover + budgetTransfer;
+    : baseBudget + budgetTransfer;
 
   let budgetBreakdownTooltip: string | undefined;
   if (hasRolloverCover || hasBudgetTransfer || hasCarryoverIn) {
@@ -266,13 +266,6 @@ export const CategoryMonth = memo(function CategoryMonth({
         amount: format(baseBudget, 'financial'),
       }),
     ];
-    if (hasRolloverCover) {
-      lines.push(
-        translate('→| +{{cover}} overspending rollover', {
-          cover: format(rolloverCover, 'financial'),
-        }),
-      );
-    }
     for (const transfer of catTransfers) {
       const isIncoming = transfer.to === category.id;
       const otherId = isIncoming ? transfer.from : transfer.to;
@@ -289,7 +282,7 @@ export const CategoryMonth = memo(function CategoryMonth({
             }),
       );
     }
-    if (hasRolloverCover || hasBudgetTransfer) {
+    if (hasBudgetTransfer) {
       lines.push(`= ${format(effectiveBudget, 'financial')}`);
     }
     if (hasCarryoverIn) {
@@ -301,6 +294,13 @@ export const CategoryMonth = memo(function CategoryMonth({
           : translate('→ −{{amount}} carried over from last month', {
               amount: format(Math.abs(carryoverIn), 'financial'),
             }),
+      );
+    }
+    if (hasRolloverCover) {
+      lines.push(
+        translate('→| −{{cover}} overspending from last month', {
+          cover: format(rolloverCover, 'financial'),
+        }),
       );
     }
     budgetBreakdownTooltip = lines.join('\n');
@@ -466,9 +466,7 @@ export const CategoryMonth = memo(function CategoryMonth({
             type: 'financial',
             getValueStyle: value =>
               makeAmountGrey(
-                !editing && (hasRolloverCover || hasBudgetTransfer)
-                  ? effectiveBudget
-                  : value,
+                !editing && hasBudgetTransfer ? effectiveBudget : value,
               ),
             formatExpr: format.forEdit,
             unformatExpr: format.fromEdit,
@@ -512,7 +510,7 @@ export const CategoryMonth = memo(function CategoryMonth({
                             color: theme.warningText,
                           }}
                         >
-                          →| +{format(rolloverCover, 'financial')}
+                          →| −{format(rolloverCover, 'financial')}
                         </Text>
                       )}
                       {hasBudgetTransfer && (

@@ -100,7 +100,7 @@ export function BudgetMenuSheet({
               data-testid="budget-amount"
               variant="large"
             />
-            {(rolloverCover > 0 || budgetTransfer !== 0) && (
+            {budgetTransfer !== 0 && (
               <Text
                 style={{
                   ...styles.smallText,
@@ -109,20 +109,22 @@ export function BudgetMenuSheet({
                   textAlign: 'center',
                 }}
               >
-                {[
-                  rolloverCover > 0
-                    ? t('→| +{{cover}} overspending rollover', {
-                        cover: format(rolloverCover, 'financial'),
-                      })
-                    : null,
-                  budgetTransfer !== 0
-                    ? `⇄ ${budgetTransfer > 0 ? '+' : '−'}${format(Math.abs(budgetTransfer), 'financial')} ${t('transfers')}`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}{' '}
-                ={' '}
-                {format(budgeted + rolloverCover + budgetTransfer, 'financial')}
+                {`⇄ ${budgetTransfer > 0 ? '+' : '−'}${format(Math.abs(budgetTransfer), 'financial')} ${t('transfers')}`}{' '}
+                = {format(budgeted + budgetTransfer, 'financial')}
+              </Text>
+            )}
+            {rolloverCover > 0 && (
+              <Text
+                style={{
+                  ...styles.smallText,
+                  color: theme.warningText,
+                  marginTop: spacing.xxs,
+                  textAlign: 'center',
+                }}
+              >
+                {t('→| −{{cover}} overspending from last month', {
+                  cover: format(rolloverCover, 'financial'),
+                })}
               </Text>
             )}
             {carryoverIn !== 0 && (

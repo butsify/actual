@@ -30,8 +30,16 @@ export async function createCategory(cat, sheetName, prevSheetName) {
       `sum-amount-${cat.id}`,
       `${prevSheetName}!carryover-${cat.id}`,
       `${prevSheetName}!leftover-${cat.id}`,
+      `overspend-rollover-cover-${cat.id}`,
     ],
-    run: (budgeted, budgetTransfer, sumAmount, prevCarryover, prevLeftover) => {
+    run: (
+      budgeted,
+      budgetTransfer,
+      sumAmount,
+      prevCarryover,
+      prevLeftover,
+      rolloverCover,
+    ) => {
       if (cat.is_income) {
         return safeNumber(
           number(budgeted) -
@@ -44,7 +52,7 @@ export async function createCategory(cat, sheetName, prevSheetName) {
         number(budgeted) +
           number(budgetTransfer) +
           number(sumAmount) +
-          (prevCarryover ? number(prevLeftover) : 0),
+          (prevCarryover ? number(prevLeftover) : -number(rolloverCover)),
       );
     },
   });
@@ -108,18 +116,12 @@ export async function createCategory(cat, sheetName, prevSheetName) {
 
   sheet.get().createDynamic(sheetName, `effective-budget-${cat.id}`, {
     initialValue: 0,
-    dependencies: [
-      `budget-${cat.id}`,
-      `overspend-rollover-cover-${cat.id}`,
-      `budget-transfer-${cat.id}`,
-    ],
-    run: (budgeted, rolloverCover, budgetTransfer) => {
+    dependencies: [`budget-${cat.id}`, `budget-transfer-${cat.id}`],
+    run: (budgeted, budgetTransfer) => {
       if (cat.is_income) {
         return safeNumber(number(budgeted));
       }
-      return safeNumber(
-        number(budgeted) + number(rolloverCover) + number(budgetTransfer),
-      );
+      return safeNumber(number(budgeted) + number(budgetTransfer));
     },
   });
 

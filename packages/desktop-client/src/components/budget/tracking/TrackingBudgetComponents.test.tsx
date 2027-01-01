@@ -188,21 +188,21 @@ describe('Tracking budget expense category goal', () => {
     ).toBeInTheDocument();
   });
 
-  it('displays effective budget with rollover badge while keeping base budget for goal ring', async () => {
+  it('displays base budget with negative overspending rollover badge without inflating effective budget', async () => {
     sheetValues = {
       'goal-groceries': 30000,
       'budget-groceries': 30000,
       'overspend-rollover-cover-groceries': 42143,
-      'effective-budget-groceries': 72143,
+      'effective-budget-groceries': 30000,
       'sum-amount-groceries': 0,
-      'leftover-groceries': 30000,
+      'leftover-groceries': -12143,
     };
     await renderCategoryMonth(expenseCategory);
-    expect(screen.getByText('721.43')).toBeInTheDocument();
-    expect(screen.getByText('→| +421.43')).toBeInTheDocument();
+    expect(screen.getByText('300.00')).toBeInTheDocument();
+    expect(screen.getByText('→| −421.43')).toBeInTheDocument();
     expect(screen.getByTestId('budget')).toHaveAttribute(
       'title',
-      'Base: 300.00\n→| +421.43 overspending rollover\n= 721.43',
+      'Base: 300.00\n→| −421.43 overspending from last month',
     );
   });
 });

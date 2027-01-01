@@ -53,6 +53,8 @@ const forkTranslations: Record<string, Record<string, string>> = {
     '+ {{cover}} overspending rollover': '+ {{cover}} Überziehungs-Rollover',
     '→| +{{cover}} overspending rollover':
       '→| +{{cover}} Überziehungs-Rollover',
+    '→| −{{cover}} overspending from last month':
+      '→| −{{cover}} Überziehung aus dem Vormonat',
     '→ +{{amount}} carried over from last month':
       '→ +{{amount}} aus dem Vormonat übertragen',
     '→ −{{amount}} carried over from last month':

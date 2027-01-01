@@ -55,6 +55,9 @@ describe('setI18NextLanguage', () => {
     expect(translations['→ +{{amount}} carried over from last month']).toBe(
       '→ +{{amount}} aus dem Vormonat übertragen',
     );
+    expect(translations['→| −{{cover}} overspending from last month']).toBe(
+      '→| −{{cover}} Überziehung aus dem Vormonat',
+    );
     expect(translations['Actual (adjusted):']).toBe('Ist (bereinigt):');
     expect(translations['Clear note']).toBe('Notiz löschen');
     expect(translations.Balance).toBe('Saldo');

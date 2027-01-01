@@ -266,7 +266,7 @@ export function BudgetCell({
                           textAlign: 'right',
                         }}
                       >
-                        →|+{format(rolloverCover, 'financial')}
+                        →|−{format(rolloverCover, 'financial')}
                       </Text>
                     )}
                     {budgetTransfer !== 0 && (

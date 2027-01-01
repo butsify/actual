@@ -119,7 +119,7 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     vi.restoreAllMocks();
   });
 
-  it('adds overspending cover only to M+1 and reduces planned savings without changing leftover or base budget', async () => {
+  it('reduces leftover only in M+1 without inflating effective budget or planned savings', async () => {
     expect(spreadsheet.getCellValue('budget202612', 'leftover-food')).toBe(
       -42143,
     );
@@ -140,18 +140,18 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     expect(spreadsheet.getCellValue('budget202701', 'budget-food')).toBe(30000);
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
-    ).toBe(72143);
+    ).toBe(30000);
     expect(
       spreadsheet.getCellValue('budget202701', 'group-budget-exp-group'),
-    ).toBe(72143);
+    ).toBe(30000);
     expect(spreadsheet.getCellValue('budget202701', 'total-budgeted')).toBe(
-      72143,
+      30000,
     );
     expect(spreadsheet.getCellValue('budget202701', 'total-saved')).toBe(
-      200000 - 72143,
+      170000,
     );
     expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
-      30000,
+      30000 - 42143,
     );
 
     // Does NOT propagate to M+2
@@ -164,18 +164,21 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     expect(spreadsheet.getCellValue('budget202702', 'total-saved')).toBe(
       170000,
     );
+    expect(spreadsheet.getCellValue('budget202702', 'leftover-food')).toBe(
+      30000,
+    );
 
-    // Changing January's base budget keeps the automatic cover intact
+    // Changing January's base budget keeps the subtracted cover intact
     spreadsheet.set('budget202701!budget-food', 40000);
     await flush();
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
-    ).toBe(82143);
+    ).toBe(40000);
     expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
-      40000,
+      40000 - 42143,
     );
 
-    // Late transaction in December updates January cover dynamically
+    // Late transaction in December updates January cover and leftover dynamically
     spreadsheet.set('budget202612!sum-amount-food', -74143);
     await flush();
     expect(
@@ -183,7 +186,10 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     ).toBe(44143);
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
-    ).toBe(84143);
+    ).toBe(40000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      40000 - 44143,
+    );
 
     // Refund in December turns balance positive -> cover drops to 0
     spreadsheet.set('budget202612!sum-amount-food', -20000);
@@ -194,13 +200,19 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
     ).toBe(40000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      40000,
+    );
 
-    // Back to overspent, then removing Option A clears cover
+    // Back to overspent, then removing Option A clears cover and restores leftover
     spreadsheet.set('budget202612!sum-amount-food', -72143);
     await flush();
     expect(
       spreadsheet.getCellValue('budget202701', 'overspend-rollover-cover-food'),
     ).toBe(42143);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      40000 - 42143,
+    );
 
     spreadsheet.set('budget202612!overspend-rollover-food', false);
     await flush();
@@ -210,6 +222,9 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
     ).toBe(40000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      40000,
+    );
   });
 
   it('ignores one-month overspend rollover when permanent carryover is enabled', async () => {
@@ -260,7 +275,10 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     ).toBe(42143);
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
-    ).toBe(72143);
+    ).toBe(30000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      30000 - 42143,
+    );
 
     triggerBudgetChanges(
       new Map(),
@@ -288,5 +306,8 @@ describe('tracking spreadsheet one-month overspending rollover', () => {
     expect(
       spreadsheet.getCellValue('budget202701', 'effective-budget-food'),
     ).toBe(30000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-food')).toBe(
+      30000,
+    );
   });
 });

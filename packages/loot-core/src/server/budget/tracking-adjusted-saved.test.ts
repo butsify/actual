@@ -79,11 +79,11 @@ describe('tracking spreadsheet rollover-adjusted savings', () => {
     spreadsheet.set('budget202612!sum-amount-shopping', -100488);
     spreadsheet.set('budget202612!overspend-rollover-shopping', true);
 
-    // January: Income 3000, Shopping budgeted 500 (effective = 1004.88 due to →|), spent 500 (on budget!)
+    // January: Income 3000, Shopping budgeted 600 (504.88 deducted from leftover due to →|), spent 95.12 (exact 0 balance!)
     spreadsheet.set('budget202701!budget-salary', 300000);
     spreadsheet.set('budget202701!sum-amount-salary', 300000);
-    spreadsheet.set('budget202701!budget-shopping', 50000);
-    spreadsheet.set('budget202701!sum-amount-shopping', -50000);
+    spreadsheet.set('budget202701!budget-shopping', 60000);
+    spreadsheet.set('budget202701!sum-amount-shopping', -9512);
 
     await flush();
 
@@ -115,9 +115,16 @@ describe('tracking spreadsheet rollover-adjusted savings', () => {
       250000,
     );
 
-    // January: raw cashflow is 3000 - 500 = +2500
-    // -504.88 inherited from Dec Shopping →| -> adjusted = +1995.12 (= total-saved!)
-    expect(spreadsheet.getCellValue('budget202701', 'real-saved')).toBe(250000);
+    // January: raw cashflow is 3000 - 95.12 = +2904.88
+    // -504.88 inherited from Dec Shopping →| -> adjusted = +2400.00 (= total-saved!)
+    // Available balance in Shopping is 600.00 - 95.12 - 504.88 = 0.00
+    expect(
+      spreadsheet.getCellValue('budget202701', 'effective-budget-shopping'),
+    ).toBe(60000);
+    expect(spreadsheet.getCellValue('budget202701', 'leftover-shopping')).toBe(
+      0,
+    );
+    expect(spreadsheet.getCellValue('budget202701', 'real-saved')).toBe(290488);
     expect(spreadsheet.getCellValue('budget202701', 'total-rollover-in')).toBe(
       -50488,
     );
@@ -125,10 +132,10 @@ describe('tracking spreadsheet rollover-adjusted savings', () => {
       0,
     );
     expect(spreadsheet.getCellValue('budget202701', 'adjusted-saved')).toBe(
-      199512,
+      240000,
     );
     expect(spreadsheet.getCellValue('budget202701', 'total-saved')).toBe(
-      199512,
+      240000,
     );
 
     // Exact telescoping invariant across Nov + Dec + Jan (boundary rollovers are 0)

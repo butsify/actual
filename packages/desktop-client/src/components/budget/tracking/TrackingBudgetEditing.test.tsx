@@ -159,9 +159,9 @@ describe('tracking CategoryMonth budget cell editing', () => {
       'budget-food': 0,
       'overspend-rollover-cover-food': 2000,
       'budget-transfer-food': 5000,
-      'effective-budget-food': 7000,
+      'effective-budget-food': 5000,
       'sum-amount-food': 0,
-      'leftover-food': 5000,
+      'leftover-food': 3000,
     };
     const transferKey = budgetTransfersPrefKey('2026-12');
     const onBudgetAction = vi.fn();
@@ -177,13 +177,13 @@ describe('tracking CategoryMonth budget cell editing', () => {
       ]),
     });
 
-    // Shows effective budget (0 + 20 + 50 = 70.00) and badges
-    expect(screen.getByText('70.00')).toBeInTheDocument();
-    expect(screen.getByText('→| +20.00')).toBeInTheDocument();
+    // Shows effective budget (0 + 50 = 50.00; overspending cover 20.00 reduces leftover, not budget) and badges
+    expect(screen.getByText('50.00')).toBeInTheDocument();
+    expect(screen.getByText('→| −20.00')).toBeInTheDocument();
     expect(screen.getByText('⇄ +50.00')).toBeInTheDocument();
 
     // Clicking edits the stored base budget (0.00) and stays open
-    await userEvent.click(screen.getByText('70.00'));
+    await userEvent.click(screen.getByText('50.00'));
     const input = await screen.findByRole('textbox');
     expect(input).toHaveValue('0.00');
 
