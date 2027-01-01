@@ -33,6 +33,7 @@ type BudgetMenuSheetProps = {
   budgeted: number;
   rolloverCover?: number;
   budgetTransfer?: number;
+  carryoverIn?: number;
   items: MenuItemObject<string>[];
   onMenuSelect: (name: string) => void;
   onUpdateBudget: (amount: number) => void;
@@ -46,6 +47,7 @@ export function BudgetMenuSheet({
   budgeted,
   rolloverCover = 0,
   budgetTransfer = 0,
+  carryoverIn = 0,
   items,
   onMenuSelect,
   onUpdateBudget,
@@ -109,7 +111,7 @@ export function BudgetMenuSheet({
               >
                 {[
                   rolloverCover > 0
-                    ? t('+ {{cover}} overspending rollover', {
+                    ? t('→| +{{cover}} overspending rollover', {
                         cover: format(rolloverCover, 'financial'),
                       })
                     : null,
@@ -121,6 +123,27 @@ export function BudgetMenuSheet({
                   .join(' · ')}{' '}
                 ={' '}
                 {format(budgeted + rolloverCover + budgetTransfer, 'financial')}
+              </Text>
+            )}
+            {carryoverIn !== 0 && (
+              <Text
+                style={{
+                  ...styles.smallText,
+                  color:
+                    carryoverIn > 0
+                      ? theme.budgetNumberPositive
+                      : theme.warningText,
+                  marginTop: spacing.xxs,
+                  textAlign: 'center',
+                }}
+              >
+                {carryoverIn > 0
+                  ? t('→ +{{amount}} carried over from last month', {
+                      amount: format(carryoverIn, 'financial'),
+                    })
+                  : t('→ −{{amount}} carried over from last month', {
+                      amount: format(Math.abs(carryoverIn), 'financial'),
+                    })}
               </Text>
             )}
           </View>

@@ -172,6 +172,24 @@ function ExpenseCategoryCells({
       ? rawTransfer
       : 0;
 
+  const carryoverInBinding: Binding<
+    'tracking-budget',
+    'carryover-in' | 'budget'
+  > =
+    budgetType === 'tracking'
+      ? trackingBudget.catCarryoverIn(category.id)
+      : trackingBudget.catBudgeted(category.id);
+  const rawCarryoverIn = useSheetValue<
+    'tracking-budget',
+    'carryover-in' | 'budget'
+  >(carryoverInBinding);
+  const trackingCarryoverIn =
+    budgetType === 'tracking' &&
+    !category.is_income &&
+    typeof rawCarryoverIn === 'number'
+      ? rawCarryoverIn
+      : 0;
+
   const spent =
     budgetType === 'tracking'
       ? trackingBudget.catSumAmount(category.id)
@@ -205,6 +223,7 @@ function ExpenseCategoryCells({
           month={month}
           rolloverCover={trackingRolloverCover}
           budgetTransfer={trackingBudgetTransfer}
+          carryoverIn={trackingCarryoverIn}
           onBudgetAction={onBudgetAction}
         />
       </View>

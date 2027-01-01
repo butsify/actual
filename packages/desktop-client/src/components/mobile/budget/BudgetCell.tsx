@@ -39,6 +39,7 @@ type BudgetCellProps = Omit<
   month: string;
   rolloverCover?: number;
   budgetTransfer?: number;
+  carryoverIn?: number;
   onBudgetAction: (month: string, action: string, args: unknown) => void;
 };
 
@@ -48,6 +49,7 @@ export function BudgetCell({
   month,
   rolloverCover = 0,
   budgetTransfer = 0,
+  carryoverIn = 0,
   onBudgetAction,
   children,
   ...props
@@ -225,7 +227,9 @@ export function BudgetCell({
                 >
                   {format(value, type)}
                 </AutoTextSize>
-                {(rolloverCover > 0 || budgetTransfer !== 0) && (
+                {(carryoverIn !== 0 ||
+                  rolloverCover > 0 ||
+                  budgetTransfer !== 0) && (
                   <View
                     style={{
                       flexDirection: 'row',
@@ -235,17 +239,34 @@ export function BudgetCell({
                       maxWidth: columnWidth,
                     }}
                   >
+                    {carryoverIn !== 0 && (
+                      <Text
+                        style={{
+                          ...styles.tnum,
+                          fontSize: 8,
+                          lineHeight: 1,
+                          color:
+                            carryoverIn > 0
+                              ? theme.budgetNumberPositive
+                              : theme.warningText,
+                          textAlign: 'right',
+                        }}
+                      >
+                        →{carryoverIn > 0 ? '+' : '−'}
+                        {format(Math.abs(carryoverIn), 'financial')}
+                      </Text>
+                    )}
                     {rolloverCover > 0 && (
                       <Text
                         style={{
                           ...styles.tnum,
                           fontSize: 8,
                           lineHeight: 1,
-                          color: theme.pageTextSubdued,
+                          color: theme.warningText,
                           textAlign: 'right',
                         }}
                       >
-                        +{format(rolloverCover, 'financial')}
+                        →|+{format(rolloverCover, 'financial')}
                       </Text>
                     )}
                     {budgetTransfer !== 0 && (

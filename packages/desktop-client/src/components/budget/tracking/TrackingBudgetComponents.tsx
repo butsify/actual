@@ -247,17 +247,20 @@ export const CategoryMonth = memo(function CategoryMonth({
     ) ?? 0;
   const budgetTransfer =
     useTrackingSheetValue(trackingBudget.catBudgetTransfer(category.id)) ?? 0;
+  const carryoverIn =
+    useTrackingSheetValue(trackingBudget.catCarryoverIn(category.id)) ?? 0;
   const catTransfers = category.is_income
     ? []
     : getCategoryTransfers(category.id);
   const hasRolloverCover = !category.is_income && rolloverCover > 0;
   const hasBudgetTransfer = !category.is_income && budgetTransfer !== 0;
+  const hasCarryoverIn = !category.is_income && carryoverIn !== 0;
   const effectiveBudget = category.is_income
     ? baseBudget
     : baseBudget + rolloverCover + budgetTransfer;
 
   let budgetBreakdownTooltip: string | undefined;
-  if (hasRolloverCover || hasBudgetTransfer) {
+  if (hasRolloverCover || hasBudgetTransfer || hasCarryoverIn) {
     const lines: string[] = [
       translate('Base: {{amount}}', {
         amount: format(baseBudget, 'financial'),
@@ -265,7 +268,7 @@ export const CategoryMonth = memo(function CategoryMonth({
     ];
     if (hasRolloverCover) {
       lines.push(
-        translate('+ {{cover}} overspending rollover', {
+        translate('→| +{{cover}} overspending rollover', {
           cover: format(rolloverCover, 'financial'),
         }),
       );
@@ -286,9 +289,20 @@ export const CategoryMonth = memo(function CategoryMonth({
             }),
       );
     }
-    lines.push(
-      `= ${format(baseBudget + rolloverCover + budgetTransfer, 'financial')}`,
-    );
+    if (hasRolloverCover || hasBudgetTransfer) {
+      lines.push(`= ${format(effectiveBudget, 'financial')}`);
+    }
+    if (hasCarryoverIn) {
+      lines.push(
+        carryoverIn > 0
+          ? translate('→ +{{amount}} carried over from last month', {
+              amount: format(carryoverIn, 'financial'),
+            })
+          : translate('→ −{{amount}} carried over from last month', {
+              amount: format(Math.abs(carryoverIn), 'financial'),
+            }),
+      );
+    }
     budgetBreakdownTooltip = lines.join('\n');
   }
   // Income rows without a goal keep their plain received amount
@@ -460,7 +474,8 @@ export const CategoryMonth = memo(function CategoryMonth({
             unformatExpr: format.fromEdit,
           }}
           formatter={
-            !editing && (hasRolloverCover || hasBudgetTransfer)
+            !editing &&
+            (hasRolloverCover || hasBudgetTransfer || hasCarryoverIn)
               ? () => (
                   <View
                     style={{
@@ -476,14 +491,28 @@ export const CategoryMonth = memo(function CategoryMonth({
                         gap: 4,
                       }}
                     >
+                      {hasCarryoverIn && (
+                        <Text
+                          style={{
+                            fontSize: 9,
+                            color:
+                              carryoverIn > 0
+                                ? theme.budgetNumberPositive
+                                : theme.warningText,
+                          }}
+                        >
+                          → {carryoverIn > 0 ? '+' : '−'}
+                          {format(Math.abs(carryoverIn), 'financial')}
+                        </Text>
+                      )}
                       {hasRolloverCover && (
                         <Text
                           style={{
                             fontSize: 9,
-                            color: theme.pageTextSubdued,
+                            color: theme.warningText,
                           }}
                         >
-                          +{format(rolloverCover, 'financial')}
+                          →| +{format(rolloverCover, 'financial')}
                         </Text>
                       )}
                       {hasBudgetTransfer && (

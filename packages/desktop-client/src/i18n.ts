@@ -48,6 +48,111 @@ const forkTranslations: Record<string, Record<string, string>> = {
       '{{base}} + {{cover}} Überziehungs-Rollover = {{total}}',
     '+ {{cover}} overspending rollover = {{total}} total':
       '+ {{cover}} Überziehungs-Rollover = {{total}} gesamt',
+    // Budget cell breakdown, carryover-in & transfers
+    'Base: {{amount}}': 'Basis: {{amount}}',
+    '+ {{cover}} overspending rollover': '+ {{cover}} Überziehungs-Rollover',
+    '→| +{{cover}} overspending rollover':
+      '→| +{{cover}} Überziehungs-Rollover',
+    '→ +{{amount}} carried over from last month':
+      '→ +{{amount}} aus dem Vormonat übertragen',
+    '→ −{{amount}} carried over from last month':
+      '→ −{{amount}} aus dem Vormonat übertragen',
+    '⇄ +{{amount}} from {{name}}': '⇄ +{{amount}} von {{name}}',
+    '⇄ −{{amount}} to {{name}}': '⇄ −{{amount}} an {{name}}',
+    transfers: 'Umschichtungen',
+    'Transfer to another category': 'In andere Kategorie umschichten',
+    'Cover from another category': 'Aus anderer Kategorie decken',
+    'Budget transfers ({{count}})': 'Budget-Umschichtungen ({{count}})',
+    'Budget transfers': 'Budget-Umschichtungen',
+    'Transfer budget': 'Budget umschichten',
+    'Transfer from {{name}}': 'Von {{name}} umschichten',
+    'Cover {{name}}': '{{name}} decken',
+    'Cover overspending': 'Überziehung decken',
+    'Transfers: {{name}}': 'Umschichtungen: {{name}}',
+    'Transferred {{amount}} from {{from}} to {{to}}.':
+      '{{amount}} von {{from}} nach {{to}} umgeschichtet.',
+    'Budget transfer removed.': 'Budget-Umschichtung entfernt.',
+    'Amount to transfer': 'Umzuschichtender Betrag',
+    'Amount to cover': 'Zu deckender Betrag',
+    'Max: {{amount}}': 'Max.: {{amount}}',
+    'Cannot transfer more than the available balance ({{amount}}).':
+      'Es kann nicht mehr als der verfügbare Rest ({{amount}}) umgeschichtet werden.',
+    'To:': 'Nach:',
+    'From:': 'Von:',
+    'Filter categories...': 'Kategorien filtern…',
+    'No categories with available balance left in this month.':
+      'In diesem Monat gibt es keine Kategorien mit verfügbarem Guthaben.',
+    'No matching categories found.': 'Keine passenden Kategorien gefunden.',
+    Preview: 'Vorschau',
+    Transfer: 'Umschichten',
+    'Existing transfers ({{count}})': 'Bestehende Umschichtungen ({{count}})',
+    'No budget transfers in this month.':
+      'In diesem Monat gibt es keine Budget-Umschichtungen.',
+    'Remove transfer of {{amount}} from {{from}} to {{to}}':
+      'Umschichtung von {{amount}} von {{from}} nach {{to}} entfernen',
+    // Rollover-adjusted tracking savings
+    'Current:': 'Aktuell:',
+    'Actual: {{amount}}': 'Aktuell: {{amount}}',
+    'Actual (adjusted):': 'Ist (bereinigt):',
+    'Bank cashflow:': 'Konto-Cashflow:',
+    'From previous month:': 'Aus Vormonat:',
+    'To next month:': 'In Folgemonat:',
+    'Difference:': 'Differenz:',
+    'Projected savings:': 'Geplante Ersparnis:',
+    'Projected savings': 'Geplante Ersparnis',
+    'Saved:': 'Gespart:',
+    'Overspent:': 'Überzogen:',
+    // Bank sync & server sync status card
+    'Bank sync': 'Banksynchronisierung',
+    'Scheduled server sync runs daily at {{times}} ({{timeZone}}). Pull-to-refresh only syncs your budget data to save bank requests.':
+      'Der geplante Server-Sync läuft täglich um {{times}} ({{timeZone}}). Runterziehen synchronisiert nur noch deine Budgetdaten, um Bankabrufe zu sparen.',
+    'Pull-to-refresh only syncs your budget data to save bank requests. Use the button below to fetch new bank transactions.':
+      'Runterziehen synchronisiert nur noch deine Budgetdaten, um Bankabrufe zu sparen. Nutze den Button rechts, um neue Bankbuchungen abzurufen.',
+    'Sync all accounts': 'Alle Konten synchronisieren',
+    'Syncing…': 'Synchronisiere…',
+    'Last server sync ({{time}}): {{error}}':
+      'Letzter Server-Sync ({{time}}): {{error}}',
+    'Last server sync ({{time}}): {{count}} new transactions ({{expenses}} expenses)':
+      'Letzter Server-Sync ({{time}}): {{count}} neue Buchungen ({{expenses}} Ausgaben)',
+    Failed: 'Fehlgeschlagen',
+    'Push notification settings →': 'Push-Benachrichtigungen →',
+    "Download new transactions from your linked accounts in the background while Actual is open. A sync runs when any account hasn't synced within the chosen interval, including syncs from other devices.":
+      'Lädt neue Buchungen von deinen verknüpften Konten im Hintergrund, während Actual geöffnet ist. Ein Sync läuft, sobald ein Konto länger als das gewählte Intervall nicht synchronisiert wurde (inkl. Syncs anderer Geräte).',
+    'Every 12 hours': 'Alle 12 Stunden',
+    'Every day': 'Täglich',
+    'Every week': 'Wöchentlich',
+    'Custom interval': 'Benutzerdefiniert',
+    // Push notifications
+    'Push notifications': 'Push-Benachrichtigungen',
+    'Receive browser push alerts when scheduled server bank sync imports new expenses or encounters an error.':
+      'Erhalte Browser-Push-Nachrichten, wenn der geplante Server-Banksync neue Ausgaben importiert oder auf einen Fehler stößt.',
+    Enable: 'Aktivieren',
+    Disable: 'Deaktivieren',
+    'Test push': 'Test-Push senden',
+    'This browser does not support Web Push notifications. On iOS/Android install Actual as a PWA first.':
+      'Dieser Browser unterstützt keine Web-Push-Benachrichtigungen. Installiere Actual auf iOS/Android zuerst als App (PWA).',
+    'Failed to load push notification settings from the server.':
+      'Push-Einstellungen konnten nicht vom Server geladen werden.',
+    'Notification permission was denied by the browser.':
+      'Die Berechtigung für Benachrichtigungen wurde vom Browser verweigert.',
+    'Browser returned an incomplete push subscription.':
+      'Der Browser hat ein unvollständiges Push-Abo zurückgegeben.',
+    'Failed to subscribe.':
+      'Anmeldung für Push-Benachrichtigungen fehlgeschlagen.',
+    'Push notifications are now enabled for this device.':
+      'Push-Benachrichtigungen sind für dieses Gerät jetzt aktiviert.',
+    'Could not enable push notifications.':
+      'Push-Benachrichtigungen konnten nicht aktiviert werden.',
+    'Push notifications disabled for this device.':
+      'Push-Benachrichtigungen wurden für dieses Gerät deaktiviert.',
+    'Could not disable push notifications.':
+      'Push-Benachrichtigungen konnten nicht deaktiviert werden.',
+    'Failed to send test notification.':
+      'Test-Benachrichtigung konnte nicht gesendet werden.',
+    'Test notification sent ({{sent}} delivered, {{failed}} failed).':
+      'Test-Benachrichtigung gesendet ({{sent}} zugestellt, {{failed}} fehlgeschlagen).',
+    // Mobile note clear
+    'Clear note': 'Notiz löschen',
   },
 };
 

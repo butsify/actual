@@ -199,10 +199,10 @@ describe('Tracking budget expense category goal', () => {
     };
     await renderCategoryMonth(expenseCategory);
     expect(screen.getByText('721.43')).toBeInTheDocument();
-    expect(screen.getByText('+421.43')).toBeInTheDocument();
+    expect(screen.getByText('→| +421.43')).toBeInTheDocument();
     expect(screen.getByTestId('budget')).toHaveAttribute(
       'title',
-      'Base: 300.00\n+ 421.43 overspending rollover\n= 721.43',
+      'Base: 300.00\n→| +421.43 overspending rollover\n= 721.43',
     );
   });
 });

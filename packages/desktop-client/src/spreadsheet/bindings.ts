@@ -220,6 +220,7 @@ export const trackingBudget = {
   catSumAmount: trackingParametrizedField('sum-amount'),
   catBalance: trackingParametrizedField('leftover'),
   catCarryover: trackingParametrizedField('carryover'),
+  catCarryoverIn: trackingParametrizedField('carryover-in'),
   catOverspendRollover: trackingParametrizedField('overspend-rollover'),
   catOverspendRolloverCover: trackingParametrizedField(
     'overspend-rollover-cover',

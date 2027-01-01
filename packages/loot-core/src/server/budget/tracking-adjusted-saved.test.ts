@@ -157,5 +157,32 @@ describe('tracking spreadsheet rollover-adjusted savings', () => {
     expect(spreadsheet.getCellValue('budget202701', 'total-rollover-in')).toBe(
       0,
     );
+    expect(
+      spreadsheet.getCellValue('budget202701', 'carryover-in-salary'),
+    ).toBe(0);
+  });
+
+  it('exposes positive and negative carryover-in values from previous month permanent rollover', async () => {
+    spreadsheet.set('budget202611!budget-card', 200000);
+    spreadsheet.set('budget202611!carryover-card', true);
+    spreadsheet.set('budget202611!budget-shopping', 10000);
+    spreadsheet.set('budget202611!sum-amount-shopping', -22000);
+    spreadsheet.set('budget202611!carryover-shopping', true);
+    await flush();
+
+    // Positive permanent rollover carried into December
+    expect(spreadsheet.getCellValue('budget202612', 'carryover-in-card')).toBe(
+      200000,
+    );
+    // Negative permanent rollover carried into December
+    expect(
+      spreadsheet.getCellValue('budget202612', 'carryover-in-shopping'),
+    ).toBe(-12000);
+    // Turning permanent rollover off in November clears December carryover-in
+    spreadsheet.set('budget202611!carryover-shopping', false);
+    await flush();
+    expect(
+      spreadsheet.getCellValue('budget202612', 'carryover-in-shopping'),
+    ).toBe(0);
   });
 });

@@ -323,6 +323,7 @@ async function trackingBudgetMonth({ month }: { month: string }) {
       if (!group.is_income) {
         values.push(
           value(`carryover-${cat.id}`),
+          value(`carryover-in-${cat.id}`),
           value(`effective-budget-${cat.id}`),
           value(`overspend-rollover-${cat.id}`),
           value(`overspend-rollover-cover-${cat.id}`),

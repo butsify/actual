@@ -79,6 +79,7 @@ export type Spreadsheets = {
     'sum-amount': number;
     leftover: number;
     carryover: number;
+    'carryover-in': number;
     'overspend-rollover': boolean;
     'overspend-rollover-cover': number;
     'overspend-accepted': number;

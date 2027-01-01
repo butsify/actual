@@ -209,10 +209,9 @@ export function PushNotificationSettings() {
     >
       {!isSupported && (
         <Text style={{ color: theme.pageTextSubdued }}>
-          <Trans>
-            This browser does not support Web Push notifications. On iOS/Android
-            install Actual as a PWA first.
-          </Trans>
+          {t(
+            'This browser does not support Web Push notifications. On iOS/Android install Actual as a PWA first.',
+          )}
         </Text>
       )}
       {statusMessage && (

@@ -74,6 +74,20 @@ export async function createCategory(cat, sheetName, prevSheetName) {
   sheet.get().createStatic(sheetName, `overspend-rollover-${cat.id}`, false);
   sheet.get().createStatic(sheetName, `overspend-accepted-${cat.id}`, 0);
 
+  sheet.get().createDynamic(sheetName, `carryover-in-${cat.id}`, {
+    initialValue: 0,
+    dependencies: [
+      `${prevSheetName}!carryover-${cat.id}`,
+      `${prevSheetName}!leftover-${cat.id}`,
+    ],
+    run: (prevCarryover, prevLeftover) => {
+      if (cat.is_income || !prevCarryover) {
+        return 0;
+      }
+      return safeNumber(number(prevLeftover));
+    },
+  });
+
   sheet.get().createDynamic(sheetName, `overspend-rollover-cover-${cat.id}`, {
     initialValue: 0,
     dependencies: [

@@ -45,6 +45,18 @@ describe('setI18NextLanguage', () => {
     expect(translations['Enable permanent rollover']).toBe(
       'Dauerhaftes Rollover aktivieren',
     );
+    expect(translations['Sync all accounts']).toBe(
+      'Alle Konten synchronisieren',
+    );
+    expect(translations['Push notifications']).toBe('Push-Benachrichtigungen');
+    expect(translations['Transfer to another category']).toBe(
+      'In andere Kategorie umschichten',
+    );
+    expect(translations['→ +{{amount}} carried over from last month']).toBe(
+      '→ +{{amount}} aus dem Vormonat übertragen',
+    );
+    expect(translations['Actual (adjusted):']).toBe('Ist (bereinigt):');
+    expect(translations['Clear note']).toBe('Notiz löschen');
     expect(translations.Balance).toBe('Saldo');
     expect(translations.Current).toBe('Upstream translation');
   });

@@ -179,7 +179,7 @@ describe('tracking CategoryMonth budget cell editing', () => {
 
     // Shows effective budget (0 + 20 + 50 = 70.00) and badges
     expect(screen.getByText('70.00')).toBeInTheDocument();
-    expect(screen.getByText('+20.00')).toBeInTheDocument();
+    expect(screen.getByText('→| +20.00')).toBeInTheDocument();
     expect(screen.getByText('⇄ +50.00')).toBeInTheDocument();
 
     // Clicking edits the stored base budget (0.00) and stays open
@@ -194,5 +194,40 @@ describe('tracking CategoryMonth budget cell editing', () => {
       category: 'food',
       amount: 12500,
     });
+  });
+
+  it('shows both positive and negative carryover-in badges from previous month', async () => {
+    sheetValues = {
+      'budget-food': 0,
+      'overspend-rollover-cover-food': 0,
+      'budget-transfer-food': 0,
+      'carryover-in-food': 200000,
+      'effective-budget-food': 0,
+      'sum-amount-food': 0,
+      'leftover-food': 200000,
+    };
+    const { unmount } = renderHarness(vi.fn());
+
+    expect(screen.getByText('→ +2,000.00')).toBeInTheDocument();
+    expect(screen.getByTestId('budget')).toHaveAttribute(
+      'title',
+      'Base: 0.00\n→ +2,000.00 carried over from last month',
+    );
+
+    unmount();
+
+    // Negative permanent rollover from last month
+    sheetValues = {
+      ...sheetValues,
+      'carryover-in-food': -12000,
+      'leftover-food': -12000,
+    };
+    renderHarness(vi.fn());
+
+    expect(screen.getByText('→ −120.00')).toBeInTheDocument();
+    expect(screen.getByTestId('budget')).toHaveAttribute(
+      'title',
+      'Base: 0.00\n→ −120.00 carried over from last month',
+    );
   });
 });

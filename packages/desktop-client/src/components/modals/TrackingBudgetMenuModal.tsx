@@ -28,6 +28,8 @@ export function TrackingBudgetMenuModal({
     ) ?? 0;
   const budgetTransfer =
     useTrackingSheetValue(trackingBudget.catBudgetTransfer(categoryId)) ?? 0;
+  const carryoverIn =
+    useTrackingSheetValue(trackingBudget.catCarryoverIn(categoryId)) ?? 0;
   const { items, onMenuSelect } = useBudgetMenu({
     onCopyLastMonthAverage,
     onSetMonthsAverage,
@@ -43,6 +45,7 @@ export function TrackingBudgetMenuModal({
       budgeted={budgeted ?? 0}
       rolloverCover={rolloverCover}
       budgetTransfer={budgetTransfer}
+      carryoverIn={carryoverIn}
       items={items}
       onMenuSelect={onMenuSelect}
       onUpdateBudget={onUpdateBudget}

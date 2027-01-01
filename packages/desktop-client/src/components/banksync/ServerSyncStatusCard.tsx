@@ -75,19 +75,17 @@ export function ServerSyncStatusCard({
           <Paragraph
             style={{ fontSize: 14, color: theme.pageTextSubdued, margin: 0 }}
           >
-            {status?.enabled ? (
-              <Trans>
-                Scheduled server sync runs daily at{' '}
-                {{ times: status.times.join(', ') }} (
-                {{ timeZone: status.timeZone }}). Pull-to-refresh only syncs
-                your budget data to save bank requests.
-              </Trans>
-            ) : (
-              <Trans>
-                Pull-to-refresh only syncs your budget data to save bank
-                requests. Use the button below to fetch new bank transactions.
-              </Trans>
-            )}
+            {status?.enabled
+              ? t(
+                  'Scheduled server sync runs daily at {{times}} ({{timeZone}}). Pull-to-refresh only syncs your budget data to save bank requests.',
+                  {
+                    times: status.times.join(', '),
+                    timeZone: status.timeZone,
+                  },
+                )
+              : t(
+                  'Pull-to-refresh only syncs your budget data to save bank requests. Use the button below to fetch new bank transactions.',
+                )}
           </Paragraph>
         </View>
 
